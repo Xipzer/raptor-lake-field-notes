@@ -2,7 +2,7 @@
 
 What we tried, what broke, and what we learned, in order. Our own mistakes are included. Times are local, November 2026.
 Where a later finding overturned an earlier entry, the entry is corrected in place and the correction is listed under
-"Corrections of our own errors" near the end. Status: 18 November 2026. The campaign is finished, except the DIMM water-block re-runs.
+"Corrections of our own errors" near the end. Status: 23 November 2026. The RAM is being retuned on the DIMM water block; the new set is provisional.
 
 ## Before tuning
 
@@ -222,6 +222,39 @@ It found errors (a) to (h) below. Then the sweep went on:
 - **Mistake:** we first told the owner to change that BIOS field by hand, although our own SCEWIN path writes any BIOS question. Check your own tools before asking a person.
 - **Checked:** CPU and RAM sensors before and after. The idle iGPU drew about 0.008 W. Package power, Vcore, SA and DIMM temperatures moved only by noise. Disabling it freed nothing measurable on the CPU side.
 
+## 20 November: no fan under the DIMMs
+
+- The fan under the sticks was disconnected for good (dusty and loud).
+- **Tried:** 15 minutes of TestMem5 on the daily set without it, after an afternoon of GPU work. The sticks went from 38 to 70.5 / 73.25 C, water about 29.5 C.
+- **Mistake:** we read the line "An error 10 occurred in the program" at the end as a heat failure and wrote that the block was required for the current tune. It was our own stop: see 22 November and correction (q).
+
+## 22 November: the DIMM water block
+
+- **Fitted:** an IceMan direct-touch DIMM water block. The BIOS export matched the 20 November backup in every RAM setting. Sticks 26.00 / 26.25 C at idle on 25.5 C water (before: 38 C at idle on 29.5 C water).
+- **Control:** TestMem5 on the unchanged 15 November set for 34 minutes (stopped by decision): no error, hotter stick 35.0 C, at most 4.3 C over the water.
+- **Found:** virtualization-based security running (Credential Guard, memory integrity). The first bench on the block read y-cruncher 2.5b 129.5 and 125.2 s against 114.72 s on 15 November, with Defender scans running as well, and CPU cooling fine. **Learned:** from here on, compare only inside the same system state.
+- **Checked:** `chkdsk /scan` and `sfc /scannow` after an unclean shutdown the day before, before the first step that could crash: clean.
+- **Tried:** tREFI 65535, then 131071, full test each. **Passed** both, sticks about 35 C. On 14 November both had failed near 55 to 60 C.
+- **Researched:** daily DIMM voltage (see [ram/research.md](ram/research.md#11-daily-dimm-voltage-third-round-22-to-23-november)). The owner raised his cap from 1.50 to 1.55 V.
+- **Measured first, then kept:** tCL 38 at 1.50 V against tCL 36 at 1.55 / 1.50 V, ten latency samples and three y-cruncher runs each. 70.90 to 70.30 ns median with ranges apart, y-cruncher about 1.4% faster. tCL 36 had passed the full test first.
+- **Found:** the "error 10" line of 20 November at the stop time of a clean tREFI 131071 run. It is what TestMem5 writes when our script kills its workers. Correction (q).
+- **Tried:** tRP 45, then batches of never-tried values: tRP 44 / tRAS 56 / tCWL 32 / tWR 10 **passed**, then tRP 43 / tRAS 52 / tCWL 30 / tWR 8 **broke** (y-cruncher). Split: tRP 43 + tRAS 52 passed, tCWL 30 passed, so tWR 8 by elimination.
+- **Mistake:** the first batch was logged as FAIL because our checker counted an informational WHEA record that Windows now writes at every boot. Correction (r).
+- **Mistake:** the sweep stalled for 23 minutes after a pass: the step that should schedule the next wake could not find a program on the path of a service unit, and died before the restart.
+- **Tried:** tRFC 650 (two y-cruncher runs). **Passed.** It had failed warm on 14 November.
+- **Broke:** tRFCpb 410: bugcheck 0x20001 HYPERVISOR_ERROR 14 s into the first boot. Windows came back by itself with 410 still set; the last good set went back, and the disk checks were clean again. 420 stays the floor (400 had crashed at startup earlier).
+- **Tried:** tWRRD_sg 62 (failed at once on 13 November with cool sticks), then tRP 42 / tRAS 48 / tCWL 28. **Passed.**
+- **Broke:** tREFI 262143: TestMem5 "Error in test 4" at 11 minutes, while the at-rest test beside it was clean. Since that was also the first TestMem5 on six quick keeps, a 21-minute TestMem5 control at 131071 followed: clean. So the error was 262143's.
+- **Broke:** tRP 41 / tRAS 44 / tCWL 26, then tRP 41 alone and tCWL 26 alone: y-cruncher errors at once. Floors: tRP 42, tCWL 28.
+
+## 23 November: the retune, continued
+
+- **Mistake:** the sweep sat idle for almost six hours after a revert, because the queue only moves on from a test result and we had not sent the next step.
+- **Tried:** tRAS 44. **Passed**, but it proves nothing: below tRCD + tRTP (61 here) tRAS is not binding.
+- **Broke:** tWRRD_sg 60 + tRFC 640 as a pair (y-cruncher after 5 sections). tWRRD_sg 60 alone **passed**. tRFC 640 alone is under test.
+- **Broke:** tRDWR 18 / 18 still does not train at the new voltages (fallback timings, boot 195 s). Reverted.
+- **Owed:** the long checkpoint on the final combination and a hold with warm water. Until then the set is provisional.
+
 ## Corrections of our own errors
 
 Things we wrote down as facts or results and later found to be wrong. Each is fixed where it appeared in these notes.
@@ -245,6 +278,8 @@ Things we wrote down as facts or results and later found to be wrong. Each is fi
 | (n) | "A TM5 program error is not a memory result" | On unstable settings it is most likely memory corruption. Counted as FAIL | The same error came with no core move |
 | (o) | "The old liquid metal had dried over months" | It was 3 to 4 days old, most likely oxidised metal from the syringe | The owner; our own journal |
 | (p) | "Your repaste photos show it worked" | The photos were of the other machine's CPU, and no temperature data had been looked at | The owner |
+| (q) | "Without the fan, TestMem5 failed at 15:39 with the sticks at 70 to 73 C, so the block is required" (20 Nov, not published before) | Almost certainly not a memory error. Our script ran TestMem5 for a fixed 15 minutes and then killed all its processes; when the workers die first, the main process logs "An error 10 occurred in the program". What 20 November showed is only 15 minutes at 70 to 73 C without an in-test error | The same line at the scripted stop of a clean run on 22 Nov |
+| (r) | "FAIL: tRP 44, tRAS 56, tCWL 32, tWR 10" | A pass. The one WHEA record was the informational boot record (id 3) written at every boot since 21 Nov. The checker now counts warning level and worse | Read the record |
 
 Earlier ones, already described above: the XMP baseline logged as FAIL (a text match on "Stop on Error"); the tRFC 630 no-train suspected to be a shutdown hang (it was a real training failure).
 
@@ -280,3 +315,7 @@ Two of these did damage beyond the notes:
 23. More voltage that only moves the crash later is not a fix. 58x crashed at 2:11, 4:00 and 6:48 for +0, +10 and +20 mV.
 24. Benchmark the profile you started from. Ours could not finish Cinebench and logged errors at boot.
 25. Every program that opens a shared HID device sees every reply. Flush before you ask.
+26. Know how your test ends. A killed TestMem5 writes an error line; read the log before you stop it.
+27. Measure the gain before you pay for it. tCL 36 got ten latency samples and three y-cruncher runs against tCL 38 before it was kept, and the ranges did not overlap.
+28. A timing that passes below its binding floor is not a gain. Check what actually limits it before you publish the number.
+29. Write down the system state with every number. On 22 November the unchanged RAM set ran y-cruncher 2.5b 9 to 13% slower than on 15 November, with virtualization-based security and background scans running.

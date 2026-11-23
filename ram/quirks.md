@@ -119,7 +119,7 @@ What we measured against those limits:
 - tCL 38 at DIMM 1.50 / 1.48 V passed every test, up to 62 C.
 - The kit had a history of instability around 55 to 60 C in summer, at XMP. Our numbers say the same thing: about 60 C is where this kit's margins run out.
 
-A water block is planned; the expected result is DIMMs a few C above loop water, about 40 to 45 C under heat soak (Estimate).
+A water block was planned, with an expected result of about 40 to 45 C under heat soak (Estimate). Measured on the block since 22 November: 26 C at idle and 33 to 36 C under TestMem5 and y-cruncher, about 4 C over the water. On it, tREFI 131071 passed and 262143 failed TestMem5 (provisional; see [results.md](results.md#22-to-23-november-on-the-dimm-water-block)).
 Gaming barely loads the RAM. Running a large AI model from system RAM is the realistic hot case.
 
 ## Short runs and y-cruncher miss heat-bound refresh faults
@@ -135,6 +135,7 @@ Gaming barely loads the RAM. Running a large AI model from system RAM is the rea
 - Afterwards the same files on disk checked clean, with valid signatures. They had been corrupted in RAM while loading.
 - The startup failsafe never ran, because Windows never got far enough. The owner set every timing to Auto in the BIOS.
 - At 1.45 V, tCL 36 had fallen back softly. "It fell back softly last time" did not predict the next attempt at a different voltage.
+- **On the water block, at DIMM VDD 1.55 / VDDQ 1.50 V, tCL 36 passed the full search test** (at-rest test 14 minutes, TestMem5 15 minutes, two y-cruncher runs; sticks up to 36.2 C). It bought 0.6 ns of latency and about 1.4% in y-cruncher 2.5b. Provisional until the long checkpoint. See [results.md](results.md#what-tcl-36-bought).
 
 ## DDR5 on-die ECC is invisible to WHEA
 

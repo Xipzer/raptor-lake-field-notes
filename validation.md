@@ -94,13 +94,15 @@ Rules:
 - **Confine it once, at launch, never mid-run.** It runs as 32 worker processes. Moving them mid-run disturbs the test.
 - **0.13.1 writes only "Testing completed" on a clean pass.** Our parser expected other wording and logged a clean 60-minute run as FAIL.
 - **"An error N occurred in the program" is a failure.** On unstable settings it is most likely memory corruption. We first treated it as "not a result".
+- **Except at a forced stop.** If you end TestMem5 by killing its processes and the workers die before the main process, the main process logs "An error 10 occurred in the program" and "Testing stopped". Our 15-minute no-fan run of 20 November logged exactly that at the scripted stop, and so did a 22 November run whose at-rest test, TestMem5 check and y-cruncher were all clean. Real failures in our logs look different ("Error in test 0", "Error in test 4", or an error minutes before the end). Read the log before you stop it, and never count an error stamped at the stop time.
 - With the anta777 config it found the tREFI fault in 16 to 50 minutes, and it heats the sticks about 3 C more than y-cruncher.
 
 ## The at-rest test (memhold)
 
-Fill 30 GiB with patterns, lock it in physical memory, leave it, and re-check it every 2 minutes for 45 minutes, with a small y-cruncher run beside it.
+Fill 30 GiB with patterns, lock it in physical memory, leave it, and re-check it every 2 minutes for 45 minutes, with a small y-cruncher run beside it (on the water block: 24 GiB for 14 minutes as a search test, with TestMem5 beside it).
 A mismatch is re-read after a cache-line flush, so a wrong value really stored in the DIMM is told apart from a bad read. Proven with an injected bit before use.
 A flip in data nobody touched points straight at refresh. It never saw the tREFI fault, because it ran with the sticks near 50 C, not 60 C. Run it hot.
+On the water block it was clean at tREFI 262143 while TestMem5 beside it failed in 11 minutes, so on cool sticks it is not enough on its own either.
 Source code: [raptor-lake-overclock-autopilot](https://github.com/Xipzer/raptor-lake-overclock-autopilot) `tools/memhold.c`. We found **no public tool** that does exactly this on Windows.
 
 ## Keep the CPU out of a RAM test
@@ -117,7 +119,7 @@ Any ring, E-core or Vcore change needs the CPU load as well as the memory load.
 
 - **Count over the whole period, not the test window.** On 12 November we quoted "0 WHEA" from a few short windows when 37 corrected errors had been logged in the last 30 days. Before tuning, the log held 116 in 120 days (P2 47, P4 37, P3 15, P6 12, the rest spread).
 - **Map each record to a core.** WHEA-Logger event 19 carries an APIC ID. On a 14900K(S): P-core index = APIC / 8 (P0..P7 = APIC 0, 8 .. 56); E-cores are APIC 64, 66 .. 94. That map is a free weakness ranking before you change anything.
-- **What the IDs meant here:** 19 = corrected CPU error (ours were all MCA bank 0: instruction TLB and internal parity). 1 = "fatal hardware error" on the boot after a failed DRAM training; every one of our eight sat on such a boot, none came from a test. 3 = informational after a timing change.
+- **What the IDs meant here:** 19 = corrected CPU error (ours were all MCA bank 0: instruction TLB and internal parity). 1 = "fatal hardware error" on the boot after a failed DRAM training; every one of our eight sat on such a boot, none came from a test. 3 = informational after a timing change. Since 21 November one id 3 record at level Information is written at every boot; our step checker counted it once as a failure (22 November). Count only records at warning level or worse.
 - **Map each record to a test window.** On 15 November all seven corrected errors of the day sat inside failing tests or the original profile's boot; none on the final set. A count relayed from the other machine said nine; two were from earlier days.
 - **Silent crashes count as fails.** Several crashes left no WHEA record at all (59x on P0/P1, ring 51 at every voltage, 58x all-core at 1.350 and 1.360 V).
 - **DDR5 on-die ECC is invisible.** It corrects single-bit errors inside the chip and reports nothing to the OS ([ATP](https://www.atpinc.com/tw/blog/ddr5-what-is-on-die-ecc-how-is-it-different-to-traditional-ecc)). Every RAM failure in our sweep had WHEA 0.

@@ -15,7 +15,7 @@
 | RAM | Kingston FURY Renegade 2x24 GB DDR5-8400 CL40-52-52-132, part KF584CU40RSA-24. Single rank, SK hynix 24 Gb M-die, Richtek PMIC. It is a CUDIMM, which runs in clock-driver bypass on Z790 |
 | GPU | RTX 5090 Founders Edition with a full-cover water block |
 | PSU | 1300 W Platinum |
-| OS | Windows 11 with Hyper-V and VBS on (WSL2 runs all the time) |
+| OS | Windows 11 with Hyper-V and VBS on (WSL2 runs all the time); Credential Guard and memory integrity found running on 22 November |
 
 ### Cooling
 
@@ -26,7 +26,8 @@
 - Pump: D5 pump/reservoir combo with an LCD that shows coolant temperature.
 - Case: Lian Li O11 Dynamic, run with all panels and filters off.
 - RAM: no airflow at first. Since about midnight on 12 to 13 November a loose 120 mm fan sits wedged under the DIMMs, centred.
-  It has not moved since (it was unplugged for part of one test on 14 November, noted where it matters). A DIMM water block arrived on 17 November; the heat-bound RAM steps get re-run with it.
+  It has not moved since (it was unplugged for part of one test on 14 November, noted where it matters). It was disconnected for good on 20 November.
+  Since 22 November an IceMan direct-touch DIMM water block cools the sticks, in the same loop: 26 C at idle, 33 to 36 C under memory tests, about 4 C over the water. The stick RGB is gone (the LEDs came off during the fit).
 
 DIMM temperature under the same y-cruncher load (measured, SPD hub sensors, cooler stick / hotter stick):
 
@@ -36,6 +37,7 @@ DIMM temperature under the same y-cruncher load (measured, SPD hub sensors, cool
 | Fan, DIMM VDD 1.45 V | about 52 / 57.5 C |
 | Fan, DIMM VDD 1.50 V | about 53 / 59 C |
 | Fan, DIMM VDD 1.50 V, TestMem5 | up to about 55 / 62 C |
+| Water block, DIMM VDD 1.50 to 1.55 V, TestMem5 and y-cruncher | 32 to 36 C (about 4 C over the water) |
 
 So the fan is worth 11 to 12 C on the cooler stick and 8 to 9 C on the hotter one. The two sticks run 6 to 9 C apart, and the hotter one sets the memory limit.
 An early figure of 45 / 50 C was a cold-start reading, not a steady one. See [fafo-log.md](fafo-log.md).

@@ -66,12 +66,41 @@ Rails we kept, and you should too:
 
 Nothing here is a recommendation to run any setting. Direct-die cooling, liquid metal, fixed voltages and memory overclocks all carry real risk of damage and data loss. You own the outcome.
 
-## Status: 18 November 2026
+## Status: 23 November 2026
 
-**The campaign is finished**, except the re-runs that wait for the DIMM water block (it arrived on 17 November, early).
-The RAM set passed a three-hour memory validation on 15 November. The CPU set was found and confirmed the same day, after the liquid-metal repaste.
+**The RAM is being retuned on a DIMM water block (fitted 22 November). The new set is provisional**: every step below passed its own search test, but the long checkpoint (at-rest test, y-cruncher and TestMem5, an hour each) and a hold with warm water are still owed.
+Until they pass, the validated RAM set is the 15 November one in the next table. The CPU set is unchanged since 15 November.
 
-### Final set
+### RAM on the DIMM water block (provisional, 22 to 23 November)
+
+An IceMan direct-touch DIMM water block replaced the fan under the sticks. Measured: sticks 26 C at idle (water 25.5 C), 33 to 36 C under TestMem5 and y-cruncher, about 4 C over the water (highest 4.3 C).
+Before: 62 C on the hotter stick in TestMem5 with the fan, 70.5 / 73.25 C after 15 minutes of TestMem5 with the fan unplugged.
+Then the retune, one step at a time, at DIMM VDD 1.55 V / VDDQ 1.50 V (the owner raised his daily cap from 1.50 to 1.55 V after a voltage research pass; see [ram/research.md](ram/research.md#11-daily-dimm-voltage-third-round-22-to-23-november)).
+
+| Setting | Validated 15 Nov | On the block, provisional | What failed |
+|---|---|---|---|
+| tCL | 38 | **36** | 36 had corrupted memory at boot at 1.50 V; at 1.55 V it passed the full test |
+| tCWL | 34 | **28** | 26: y-cruncher error at once |
+| tRP | 46 | **42** | 41: y-cruncher error at once |
+| tRAS | 64 | 44 entered | Not binding: see below |
+| tWR | 12 | **10** | 8: failed in a batch, by elimination |
+| tRFC / tRFC2 | 660 | **650** | 640: under test |
+| tRFCpb | 420 | 420 | 410: HYPERVISOR_ERROR bugcheck at boot |
+| tREFI | 32767 | **131071** | 262143: TestMem5 error |
+| tWRRD_sg | 64 | **60** | lowest tried (60 with tRFC 640 failed as a pair) |
+| tRDWR_dg / _sg | 19 / 19 | 19 / 19 | 18: still does not train |
+| DIMM VDD / VDDQ | 1.50 / 1.48 V | **1.55 / 1.50 V** | |
+
+Everything else as in the validated table. tRAS 56, 52, 48 and 44 broke nothing, but on this platform tRAS is not binding below tRCD + tRTP (49 + 12 = 61 here): after a read the controller cannot precharge earlier than that anyway. So the effective value is bounded by tRCD + tRTP, and tRAS 44 is not a working timing to copy.
+
+What tCL 36 bought, measured in repeated samples on the same evening: latency 70.90 to 70.30 ns (median of 10 each, ranges 70.6 to 71.2 and 69.8 to 70.4, so they do not overlap), y-cruncher 2.5b about 1.4% faster (116.8 to 116.9 s against 117.9 to 119.4 s), read bandwidth unchanged.
+Windows virtualization-based security (Credential Guard, memory integrity) was running during all these measurements, so absolute CPU-side numbers are lower than on an unencumbered system and do not compare with the 15 November figures. Details: [ram/results.md](ram/results.md#22-to-23-november-on-the-dimm-water-block).
+
+### Validated set, 15 November
+
+The sections below describe the validated set. The RAM set passed a three-hour memory validation on 15 November. The CPU set was found and confirmed the same day, after the liquid-metal repaste.
+
+#### Final set
 
 | Part | Setting |
 |---|---|
@@ -82,7 +111,7 @@ The RAM set passed a three-hour memory validation on 15 November. The CPU set wa
 | RAM | DDR5-8400, the timings in the table below |
 | Other | AC/DC load line 0.50 / 0.50, SA 1.25 V, core C-states on, package C-state off, Tj Max 115, iGPU disabled (all monitors on the graphics card) |
 
-### RAM: final set (validated)
+#### RAM: final set (validated)
 
 Validation (Measured, DIMM fan on, no GPU heat): an at-rest test with 30 GiB held and checked every 2 minutes for 45 minutes (0 flips),
 60 minutes of y-cruncher (30 sections, WHEA 0), and 60 minutes of TestMem5 0.13.1 with the anta777 config (81% of memory, hotter stick up to 62.0 C).
@@ -116,7 +145,7 @@ The biggest lesson of the RAM work: **the faults that were left were heat-bound.
 then failed TestMem5 after 16 to 50 minutes with the hotter stick near 60 C. Looser refresh times (tRFC 688, tRFCpb 460) did not fix it. A shorter refresh interval did.
 The two sticks run 6 to 9 C apart. See [ram/results.md](ram/results.md).
 
-### CPU: final set (validated)
+#### CPU: final set (validated)
 
 Every CPU step after the repaste ran the memory runs and then Cinebench 2026 with the GPU heating the loop: 10 minutes to search, 30 minutes for the voltage steps.
 
@@ -129,7 +158,7 @@ Every CPU step after the repaste ran the memory runs and then Cinebench 2026 wit
 - **Repaste, 14 November:** the liquid metal on the die, only 3 to 4 days old, had turned to a matt crust over the P-core area. A fresh syringe fixed it.
   Same 30-minute test at 57x / 1.340 V: 421 W, hottest core 106 C before; 411 W, 96 C after. See [cpu/thermals.md](cpu/thermals.md) and [cpu/results.md](cpu/results.md).
 
-### Before and after (Measured, 15 November)
+#### Before and after (Measured, 15 November)
 
 Same suite on each profile: our latency meter three times (best kept), y-cruncher bench 2.5b, one run each of Cinebench 2026 multi and single. Water about 28 C at the start of each.
 
@@ -159,8 +188,8 @@ The latency meter is ours. It is not AIDA64 and the numbers do not compare with 
 
 ### Still to come
 
-1. **DIMM water block** (arrived 17 November). Re-runs in this order: tREFI 49151, then 65535 (both failed only at about 60 C on the hotter stick);
-   tCL 36 (it corrupted memory at boot at 1.50 V, so it likely needs more voltage, not only cooling); then the combined CPU and RAM sign-off, moved here by the owner.
+1. **Finish the RAM stage on the water block** (fitted 22 November; the re-runs of tREFI and tCL 36 are done, see above): the result of tRFC 640, then the long checkpoint on the final combination (at-rest test, y-cruncher and TestMem5, an hour each) and a hold with warm water (GPU heat on), then the combined CPU and RAM sign-off, moved here by the owner.
+   If the checkpoint fails, the fallback is the set from before the quick steps: tCL 36 at 1.55 V and tREFI 131071, everything else as on 15 November.
 2. Printer: the same RAM and CPU method.
 
 ## Top quirks at a glance
@@ -170,6 +199,7 @@ The full list, with public sources, is in [quirks.md](quirks.md). The ones that 
 | Quirk | Remedy |
 |---|---|
 | tREFI above 32767 passed every short test and failed TestMem5 with the hotter stick near 60 C | Test RAM hot, with TestMem5 as well as y-cruncher. Looser tRFC does not fix it |
+| A force-stopped TestMem5 logs "An error 10 occurred in the program", which looks like a memory failure | Read the TestMem5 log before you stop it; an error at the scripted stop time is not a result |
 | A 10-minute Vcore floor was 30 mV too low | Search with 10 minutes, confirm with 30 minutes, twice |
 | A marginal tCL 38 made three innocent steps fail | Run the unchanged base (a control) whenever failures cluster |
 | SCEWIN silently skipped changes | Prompts embed the live value: build every import from a fresh export, write the full set, read it back |

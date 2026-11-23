@@ -4,8 +4,9 @@ Projector, Kingston FURY Renegade 2x24 GB DDR5-8400, SK hynix 24 Gb M-die. CPU a
 Latency is our own pointer-chase figure (lower is better). It is not AIDA64 and does not compare with AIDA64 numbers.
 DIMM temperatures are peaks during the test, cooler stick / hotter stick.
 
-**Status: 17 November 2026. The RAM tune is finished, except the water-block re-runs.**
-The final set below passed a three-hour memory validation on 15 November, and short memory runs on every CPU step that day. The DIMM water block (arrived 17 November) may move tCL and tREFI.
+**Status: 23 November 2026. The RAM is being retuned on the DIMM water block (fitted 22 November).**
+The final set below passed a three-hour memory validation on 15 November, and short memory runs on every CPU step that day. It stays the validated set until the retune on the block has had its long checkpoint and its warm-water hold.
+The retune so far is in [22 to 23 November: on the DIMM water block](#22-to-23-november-on-the-dimm-water-block). It is provisional.
 
 Test per step in the sweep: y-cruncher FFTv4 + N63 + VT3, 7 minutes, 30 GB, plus WHEA check. Since 14 November the long checks add TestMem5 and an at-rest test. See [method.md](method.md).
 
@@ -268,6 +269,104 @@ Memory tests with the CPU kept cool (y-cruncher confined to the E-cores and the 
 | tWRWR_sg 15 | PASS | |
 | Final validation | **PASS** | At-rest 45 min, y-cruncher 60 min, TestMem5 60 min. See "Final set" |
 
+## 22 to 23 November: on the DIMM water block
+
+**Provisional.** Every value below passed its own search test with the sticks at 26 to 36 C. The long checkpoint on the final combination (at-rest test 45 minutes, y-cruncher 60 minutes, TestMem5 60 minutes) and a hold with warm water (GPU heat on, about 40 C water) are still owed. A cool pass is a search result, not a validation.
+
+### The block
+
+The fan under the DIMMs was disconnected for good on 20 November. On 22 November an IceMan direct-touch DIMM water block went on, in the same loop as the CPU and GPU (Measured, SPD hub sensors):
+
+| Condition | Sticks, cooler / hotter |
+|---|---|
+| Idle, water 25.5 C | 26.00 / 26.25 C |
+| TestMem5 at the unchanged 15 November set, 16 minutes in, water 31.1 C | hotter stick 35.0 C; at most 4.3 C over the water |
+| Every search test of the retune, at DIMM 1.50 to 1.55 V | peaks 32 to 36 C |
+| Before, with the fan, TestMem5 (15 November) | up to 54.2 / 62.0 C |
+| Before, fan unplugged, 15 minutes of TestMem5 (20 November) | 70.5 / 73.25 C |
+
+A control first: TestMem5 on the unchanged 15 November set ran 34 minutes with no error (stopped by decision, so not the full hour).
+
+### System state during these measurements
+
+- **Windows virtualization-based security was running** (Credential Guard, memory integrity), found running on 22 November. Whether it also ran during the 15 November measurements is not on record. It is a known CPU and memory cost.
+  The first bench on the block, with the 15 November set unchanged, read 71.1 ns, 123.5 GB/s, Cinebench 2026 multi 10,001.8 and y-cruncher 2.5b 129.5 s, then 125.2 s in a repeat (15 November: 71.2 ns, 128.1 GB/s, 10,215.28, 114.72 s). Defender scans were also running during that first bench.
+  CPU cooling was fine (Cinebench multi: hottest core 12.6 C per 100 W over water), so the slower y-cruncher is not thermal.
+- So absolute CPU-side numbers from these days are lower than an unencumbered system would give, and do not compare with the 15 November figures. Steps were judged against each other, in the same state, on the same evenings.
+
+### Test per step
+
+| Name | What it runs |
+|---|---|
+| full | at-rest test with 24 GiB for 14 minutes, TestMem5 15 minutes beside it, then latency, bandwidth and y-cruncher VT3 / FFTv4 / N63 (7 minutes) |
+| fast | TestMem5 8 minutes, then latency, bandwidth and y-cruncher |
+| quick | latency, bandwidth and y-cruncher only (minor timings; the long checkpoint is the safety net) |
+
+Risky values (tREFI, tCL) got the full test. Steps that had failed before got a single step; never-tried ones went in batches and were split only when a batch failed.
+
+### Every step, in order
+
+| Step | Test | Outcome | Latency ns | Bandwidth GB/s | DIMM peak C | Notes |
+|---|---|---|---|---|---|---|
+| tREFI 65535 | full | PASS | 71.3 | 127.4 | 33.5 / 34.8 | Failed TestMem5 at about 60 C on 14 Nov |
+| tREFI 131071 | full | PASS | 71.0 | 129.2 | 33.5 / 34.8 | Blue-screened at about 55 C on 14 Nov. Refresh overhead 0.5% (2.0% at 32767, Estimate) |
+| tCL 36, DIMM VDD / VDDQ 1.55 / 1.50 V | full, two y-cruncher runs | PASS | 69.9 / 74.3 | 129.6 / 129.9 | 35.0 / 36.2 | Corrupted memory at boot at 1.50 / 1.48 V on 13 Nov. tCWL stayed 34 |
+| tRP 45 | fast | PASS | 70.3 | 119.3 | 34.2 / 35.5 | |
+| tRP 44, tRAS 56, tCWL 32, tWR 10 (batch) | quick | PASS | 69.7 | 129.2 | 34.0 / 35.2 | First logged as FAIL by our tooling: it counted an informational WHEA record written at every boot |
+| tRP 43, tRAS 52, tCWL 30, tWR 8 (batch) | quick | FAIL (test) | 69.8 | 127.4 | 32.5 / 33.2 | y-cruncher ConvolutionFailedException after 2 sections |
+| tRP 43 + tRAS 52 | quick | PASS | 69.8 | 126.0 | 34.5 / 35.8 | Split of the failed batch |
+| tCWL 30 | quick | PASS | 69.7 | 124.8 | 34.5 / 35.8 | So tWR 8 broke the batch, by elimination (not tested alone). tWR stays 10 |
+| tRFC / tRFC2 650 | quick, two y-cruncher runs | PASS | 69.9 / 69.6 | 126.3 / 126.2 | 34.8 / 36.0 | Failed run 2 at 52 / 58 C on 14 Nov |
+| tRFCpb 410 | | **CRASH** | | | | HYPERVISOR_ERROR bugcheck (0x20001) 14 s into the first boot, WHEA id 1 fatal. Windows restarted by itself with 410 still set. Last good set written back; disk checks clean |
+| tWRRD_sg 62 | quick | PASS | 70.0 | 126.0 | 34.2 / 35.5 | Failed at once with 35 / 37 C sticks on 13 Nov, so not heat; the likely difference is the new voltages (Estimate) |
+| tRP 42, tRAS 48, tCWL 28 (batch) | quick | PASS | 69.8 | 127.6 | 34.5 / 35.8 | |
+| tREFI 262143 | full | FAIL (test) | | | 32.25 / 33.75 | TestMem5 "Error in test 4" at 11:05. The at-rest test beside it was clean (7 checks, 0 flips) |
+| Control: kept set at tREFI 131071 | TestMem5 21 minutes | PASS | | | 32.25 / 33.75 | 71% coverage. So the error belonged to 262143, and the quick keeps above have had 21 minutes of TestMem5 |
+| tRP 41, tRAS 44, tCWL 26 (batch) | quick | FAIL (test) | 69.8 | 125.9 | | y-cruncher AlgorithmFailedException at once |
+| tRP 41 | quick | FAIL (test) | 70.1 | 130.0 | | Same error at once. tRP floor 42 |
+| tCWL 26 | quick | FAIL (test) | 69.8 | 127.4 | | Same error at once. tCWL floor 28 |
+| tRAS 44 | quick | PASS | 70.1 | 125.5 | 33.2 / 34.5 | Not binding, see below |
+| tWRRD_sg 60 + tRFC 640 | quick, two y-cruncher runs | FAIL (test) | 69.7 | 126.1 | 32.5 / 34.0 | y-cruncher ConvolutionFailedException after 5 sections |
+| tRDWR_dg / _sg 18 / 18 | | NO TRAIN | | | | Boot 195 s, the fallback signature (tRFC 395, tCL 29, TX 1.100 V). Reverted. Floor stays 19 |
+| tWRRD_sg 60 | quick | PASS | 70.1 | 127.3 | 33.2 / 34.5 | So the pair above failed on tRFC 640, by elimination |
+| tRFC / tRFC2 640 | quick, two y-cruncher runs | **pending** | | | | Trained, booted clean; the test result is not in yet |
+
+Latency is our own meter, single runs; spread is about 0.5 ns, so the latency column does not rank the steps. DIMM peaks are the hottest reading during the y-cruncher part, cooler / hotter stick.
+
+**tRAS is not a result here.** tRAS 56, 52, 48 and 44 did not break anything. But on this platform tRAS is not binding below tRCD + tRTP (49 + 12 = 61 here): after a read the controller cannot precharge earlier than that anyway. So the effective value is bounded by tRCD + tRTP, and tRAS 44 is not a working timing for anyone to copy.
+
+### What tCL 36 bought
+
+Measured before it was kept, on the same evening, separate boots, tREFI 131071 in both:
+
+| | tCL 38, DIMM 1.50 / 1.48 V | tCL 36, DIMM 1.55 / 1.50 V |
+|---|---|---|
+| Latency, median of 10 (range) | 70.90 ns (70.6 to 71.2) | 70.30 ns (69.8 to 70.4) |
+| Read bandwidth, median of 10 | 129.2 GB/s | 128.8 GB/s |
+| y-cruncher 2.5b, 3 runs | 118.1, 119.4, 117.9 s | 116.8, 116.9, 116.8 s |
+| DIMMs at the time | 29.25 / 29.75 C | 29.75 / 30.25 C |
+
+-0.6 ns with ranges that do not overlap, and about 1.4% off y-cruncher 2.5b. The cost: 50 mV of DIMM VDD over the old cap, 20 mV of VDDQ, and the sticks about 1.5 C warmer under test.
+
+### Where it stands
+
+| Setting | 15 Nov | Now (provisional) |
+|---|---|---|
+| tCL / tCWL | 38 / 34 | 36 / 28 |
+| tRCD | 49 | 49 |
+| tRP | 46 | 42 |
+| tRAS | 64 | 44 entered (not binding) |
+| tWR | 12 | 10 |
+| tRFC / tRFC2 | 660 | 650 (640 pending) |
+| tRFCpb | 420 | 420 |
+| tREFI | 32767 | 131071 |
+| tWRRD_dg / tWRRD_sg | 46 / 64 | 46 / 60 |
+| tRDWR_dg / tRDWR_sg | 19 / 19 | 19 / 19 |
+| DIMM VDD / VDDQ | 1.50 / 1.48 V | 1.55 / 1.50 V |
+
+All other settings as in the final set table. Quick search runs on the current set read 69.7 to 70.1 ns.
+If the long checkpoint fails, the fallback is the set from before the quick steps (tCL 36 at 1.55 V, tREFI 131071, everything else as on 15 November), not a hunt through the fields.
+
 ## DIMM temperature
 
 | Condition | Steady peak, cooler / hotter stick |
@@ -278,7 +377,10 @@ Memory tests with the CPU kept cool (y-cruncher confined to the E-cores and the 
 | DIMM fan, DIMM 1.50 V, TestMem5 | 54 to 55 / 58 to 62 C |
 | DIMM fan, DIMM 1.50 V, at-rest test with y-cruncher in 8 GB | 45 to 48 / 49 to 53 C |
 
-The fan is worth 11 to 12 C on the cooler stick and 8 to 9 C on the hotter one. The two sticks run 6 to 9 C apart.
+| DIMM water block, idle, water 25.5 C | 26.00 / 26.25 C |
+| DIMM water block, DIMM 1.50 to 1.55 V, TestMem5 and y-cruncher | 32 to 36 C, about 4 C over the water |
+
+The fan is worth 11 to 12 C on the cooler stick and 8 to 9 C on the hotter one. The two sticks run 6 to 9 C apart. On the block they run about 1 to 1.5 C apart under load.
 TestMem5 heats the sticks about 3 C more than y-cruncher. Raising DIMM VDD/VDDQ from 1.45 to 1.50/1.48 V cost about 1 to 1.5 C.
 
 Public guidance puts the comfort zone for 24 Gb M-die under about 45 to 50 C, and says tREFI 65535 errors from about 47 C.
@@ -294,10 +396,14 @@ Ours passed tREFI 65535 in every short run at up to 59 C, and failed TestMem5 at
 | tRCD/tRP 48 CRASH, tRRD_L 10 CRASH | maybe heat, maybe the two-clock jump | Both crash-looped again on the single-step retry. tRP 48 alone passes, so tRCD is the weak one |
 | tWTR 36/12 NOT APPLIED | "the BIOS will not go below 42/18" | Wrong. tWTR follows tWRRD and tCWL |
 | Slow boots of 323 to 353 s | slow memory training when hot | Windows shutdown hangs (bugcheck 0x9F) in the graphics driver. See [quirks.md](quirks.md) |
+| tREFI 65535 and 131071 FAIL / CRASH (14 Nov) | refresh limits | Heat. Both passed full tests on the water block with the sticks at about 35 C (provisional) |
+| tCL 36 UNSTABLE BOOT at 1.50 V | needs cooling and voltage | It passed the full test at 1.55 V. The 13 Nov failure came at boot, before any heat soak, so voltage is the likelier factor (Estimate) |
+| tWRRD_sg 62 FAIL (13 Nov, cool sticks) | the floor | Passed at the new voltages; 60 passed too |
+| tRFC 650 FAIL (14 Nov, 52 / 58 C) | the floor | Passed two runs on the block |
 
 ## Still to come
 
-- With the DIMM water block (arrived 17 November), in this order: tREFI 49151, then 65535 (both failed only at about 60 C on the hotter stick);
-  tCL 36 (it corrupted memory at boot at 1.50 V, so it likely needs more voltage as well as cooling); then the combined CPU and RAM sign-off. tRFC below 660 after that, if there is time.
+- On the water block: the result of tRFC 640; then the long checkpoint on the final combination and the warm-water hold; then the combined CPU and RAM sign-off.
+- Asked for by the owner and not yet run: the same tune maxed at DIMM VDD 1.60 V, and DDR5-8600 at up to 1.60 V.
 - Positive controls for the at-rest test (run it on a tREFI known to fail, to see whether it catches the fault) were planned and not yet run.
 - A true cold start (power off for minutes) has not been tested.

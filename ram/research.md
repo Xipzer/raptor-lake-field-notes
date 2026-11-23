@@ -1,6 +1,6 @@
 # DDR5 research (condensed)
 
-Web research done on 13 November 2026 for this platform: 14900KS, ASRock Z790I Lightning WiFi, 2x24 GB SK hynix 24 Gb M-die at 8400.
+Web research done on 13 November 2026 (section 11: 22 to 23 November) for this platform: 14900KS, ASRock Z790I Lightning WiFi, 2x24 GB SK hynix 24 Gb M-die at 8400.
 Forum posts are self-reported. Where we did our own arithmetic it says "estimate".
 
 Shorthand:
@@ -176,3 +176,49 @@ Method advice from the same guide that we adopted or still owe:
 - What VDD_MRC does on this board: unknown.
 - Memory-OC changes in BIOS 10.01: none reported.
 - How VBS affects tester coverage: no authoritative source.
+
+## 11. Daily DIMM voltage, third round (22 to 23 November)
+
+Done after the DIMM water block went on, because tCL 36 needed more than our 1.50 V cap. Two passes: a narrow one on 22 November, then a broader one on 23 November after the owner found the first too shallow.
+
+**Access caveat.** overclock.net and Reddit pages could not be fetched directly, so everything came from search-engine extracts of those pages. Whole threads could not be read, so the counts below are lower bounds, and a quote may be missing its context.
+
+### What the specifications say
+
+- SK hynix DDR5 datasheet (16 Gb M-die, 2021): absolute maximum VDD and VDDQ 1.5 V; operating 1.1 V ([PDF](https://gzhls.at/blob/ldb/b/e/5/8/5bc212f7c92604fd3737505ee4c96014733c.pdf)).
+- An SK hynix SODIMM sheet for 24 Gb M-die and a Kingston module sheet: absolute maximum 1.4 V (search extracts only) ([SK hynix](https://uttc.com.tw/wp-content/uploads/2025/12/DDR5_SoDIMM_24Gb_M-die_based_Rev.1.0.pdf), [Kingston](https://kingston.com/datasheets/CBD56S46BS8MH-16.pdf)).
+- This kit's own XMP is 1.45 V ([Kingston](https://kingston.com/datasheets/KF584CU40RSAK2-48.pdf)). So by the letter of the datasheets every XMP kit above 1.4 V, this one included, is already outside the specification. No vendor gives an evidence-based daily maximum for overclocking.
+
+### First-hand daily reports on SK hynix
+
+Only statements of the form "I run" or "I ran" were counted: 35 of them, across A-die and M-die, Intel and AMD, air and water. Bands include the lower bound.
+
+| DIMM VDD | Reports |
+|---|---|
+| 1.45 to 1.50 V | 2 |
+| 1.50 to 1.55 V | 6 |
+| 1.55 to 1.60 V | 10 |
+| 1.60 to 1.65 V | 5 |
+| 1.65 to 1.70 V | 6 |
+| 1.70 V and above | 6 |
+
+Documented harm in the same search:
+
+- Two M-die kits at 1.60 V, cooled by a fan on the stock heatsinks, degraded within a month (overclock.net, "Can RAM without heatsinks be safely overclocked"). The poster blames heat and cheap PCBs.
+- A kit that ran 6 months at 1.65 V failed after a short tuning session at 1.85 V (Reddit).
+- One AMD system at 1.60 / 1.50 V became unstable after months; the SoC voltage was high too and nothing was isolated.
+
+**What it supports:** no documented harm at or below 1.60 V on water-cooled Hynix among 35 first-hand reports, and only 6 of them state 6 months or more. Most rows do not say how long they ran or whether anything changed. That is an absence of reports, not evidence of safety: the reports are self-selected, the dies and platforms are mixed, and nobody measured wear.
+Regulars on the forums who give a number put their daily ceiling at about 1.65 to 1.80 V, and some report that stability, not damage, rolls over somewhere above 1.60 to 1.70 V. Those are opinions, not data.
+
+### VDDQ and the CPU-side rails
+
+- VDDQ: posted sets run equal to VDD, or 50 to 150 mV below it. One Lightning owner caps the gap at 150 mV (OCN-LIGHT page 177). Ours is 50 mV (1.55 / 1.50 V).
+- Quoted daily limits for the CPU rails: TX 1.40 V, VDD2 1.45 V, SA 1.30 V (OCN-INTEL, pakt.cc). Ours: TX 1.35 V, VDD2 1.45 V, SA 1.25 V, inside all three. On this board the VDD_CPU field is VDD2 and VDD_IMC is TX (section 1).
+- A Lightning owner with the same IceMan block posts DDR5-8600 36-49-47-36 2T at VDD 1.54 / VDDQ 1.48 V (OCN-LIGHT page 133). CL36 at 8400 on this die is typically reported at about 1.52 to 1.60 V VDD.
+
+### What we did with it
+
+- 22 November, on the first pass: the owner raised his DIMM VDD daily cap from 1.50 to 1.55 V, the range with the most support. VDDQ 1.50 V. tCL 36 then passed (see [results.md](results.md#22-to-23-november-on-the-dimm-water-block)).
+- 23 November: the owner asked for two more configurations, the same tune maxed at 1.60 V and DDR5-8600 at up to 1.60 V. Not run yet. The 1.55 V set stays its own configuration.
+- Our sticks run 26 C at idle and 33 to 36 C under test, cooler than nearly every report in the table. Cool sticks do not change what the datasheets say.
