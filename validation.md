@@ -20,6 +20,10 @@ Labels: **Measured** (our logs), **Source** (public, linked), **Estimate** (our 
 | [Crash dumps on during a sweep](#crash-dumps-on-or-off) | A blue screen froze the PC for an hour | Dumps off for unattended sweeps, small dumps on otherwise |
 | [Crash dumps off hide causes](#crash-dumps-on-or-off) | Two days of "slow training" that was not | Turn small dumps back on as soon as you can |
 | [Slow boots misread](#slow-boots-0x9f-shutdown-hangs-not-memory-training) | 0x9F shutdown hangs read as memory training | Check for a 0x9F record first |
+| [Step passes overstate margin](#step-tests-overstate-margin) | Values that passed 25 minutes each failed together within an hour | One-hour checkpoint on every combination |
+| [A test that is not the checkpoint load](#step-tests-overstate-margin) | 30-minute TestMem5 steps all passed; the checkpoint failed in 12 minutes | Step test = the checkpoint load, shorter |
+| [The GPU changes the RAM result](#heat-is-part-of-the-test) | A GPU memory offset failed the system RAM 3 of 3 times | Load the GPU at your daily GPU settings |
+| [Freezes without a memory error](#freezes-without-a-memory-error) | A duty-cycled GPU heater froze Windows; RAM steps were blamed | One retest; void freezes from a known-bad period |
 
 ## Run length: 10 minutes overstates the floor
 
@@ -76,6 +80,8 @@ Rules:
 - **RAM, the main lesson of the campaign (Measured, 14 November):** tREFI 65535 passed about 60 short y-cruncher runs and two 60-minute y-cruncher runs. It then failed TestMem5 three times with the hotter stick at 59 to 61.5 C. tREFI 49151 failed too. 32767 passed four 60-minute TestMem5 runs at the same heat.
   Looser tRFC (688) and tRFCpb (460) did not fix it. Only the refresh interval did. The two sticks ran 6 to 9 C apart, and the hotter one set the limit.
 - **Source:** tREFI is the most temperature-sensitive DDR5 timing; reports put the limit for 24 Gb M-die around 45 to 50 C at tREFI 65535 ([overclock.net temperature thread](https://www.overclock.net/threads/ddr5-most-temperature-sensitive-timings.1808660/); [r/overclocking scaling test](https://www.reddit.com/r/overclocking/comments/1odgz3l/investigating_ddr5_trefi_scaling_with_high/)). The public guidance was closer to the truth than our short runs.
+- **The GPU load is part of the RAM test, at your settings (Measured, 28 to 29 November).** With the RTX 5090 at full load and a +3000 MHz graphics memory offset, TestMem5 on the system RAM failed 3 of 3 times; at stock and at +2000 the same set passed the full checkpoint, at the same temperatures. With the GPU idle, the weaker tREFI 65535 set had passed an hour. See [ram/quirks.md](ram/quirks.md#a-gpu-memory-overclock-can-fail-the-system-ram).
+- **A warm rule.** A checkpoint phase counts as warm only if the water reached 35 C with the GPU heating it, or the hotter stick reached 40 C. A fail below that is still a fail; a pass below it is only a cool pass. Our scripts mark such a pass as not warm, so several "FAIL" lines in our logs are clean cool runs.
 - Log DIMM temperature on every memory test (both sticks, peak and at the first error). The SPD hub sensors read 0 after a cold boot until a tool such as HWiNFO initialises them.
 
 ## y-cruncher pitfalls
@@ -108,7 +114,7 @@ Source code: [raptor-lake-overclock-autopilot](https://github.com/Xipzer/raptor-
 ## Keep the CPU out of a RAM test
 
 **Measured, 14 November:** the at-rest test with y-cruncher on all threads and GPU heat beside it drew 459 W and put one core at 107 C. The PC hard-reset 5 minutes in, with no stop code although dumps were on. That is a CPU or platform fault under heat, not a memory result.
-Since then: no GPU heat during RAM tests, the load sized up from a few threads while watching the hottest core, and a guard that ends the load at 100 C on the hottest core.
+Since then: no GPU heat during the all-thread y-cruncher phase, the load sized up from a few threads while watching the hottest core, and a guard that ends the load at 100 C on the hottest core. The at-rest test and TestMem5 are a lighter CPU load and do run with the GPU heating the loop (since 24 November).
 
 ## Test CPU-side changes with the CPU test
 
@@ -141,6 +147,22 @@ Any ring, E-core or Vcore change needs the CPU load as well as the memory load.
 - **Tell them apart:** a failed training shows the fail-safe values (tRFC 395, DDR5-3600 and so on, see [scewin.md](scewin.md#8-after-a-training-fallback-the-prompts-change)). A shutdown hang shows your own values, a 0x9F record (WER-SystemErrorReporting 1001) and a long gap between shutdown and the next start. Check the 1001 timestamp; do not blame an older one.
 - **Source:** [Microsoft bug check 0x9F reference](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/bug-check-0x9f--driver-power-state-failure); NVIDIA driver 0x9F reports with the same subcode on other cards ([NVIDIA developer forum](https://forums.developer.nvidia.com/t/bug-nvlddmkm-sys-0x9f-driver-power-state-failure-subcode-3-when-entering-s4-hibernate-d3-set-power-irp-never-completes-rtx-4060-windows-10-22/386712); [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/5935800/constant-bsod-driver-power-state-failure-0x9f-fail)). We found **no public report** of this being mistaken for DDR5 training time.
 
+## Step tests overstate margin
+
+Measured, 23 to 29 November, on the DIMM water block:
+
+- **7-minute y-cruncher steps.** The values kept on 22 November on y-cruncher alone (some with 8 minutes of TestMem5) failed together the next morning, froze Windows three times and left file-system damage that needed an offline repair.
+- **30-minute TestMem5 steps.** Every step of the next push passed 30 minutes of TestMem5 alone. The combination then failed in 12 minutes when TestMem5 ran beside the at-rest test: TestMem5 then works on a smaller share of memory and cycles through it about three times faster. That load had never been applied to one step. Rule: the step test is the checkpoint load, only shorter.
+- **25-minute steps of the checkpoint load.** Four "winter" values each passed 25 minutes of the at-rest test with TestMem5. Their combinations failed one-hour checkpoints at 35:56 and 14:40 with the sticks at 32.75 C. One variant passed the hour at 33.75 C, then failed at 29:59 once the sticks reached 35.75 C; the smallest variant failed at 49:34 (36.5 C).
+- So a step pass says "not broken at once". Before keeping a combination, run it for an hour under the full checkpoint load, warm.
+
+## Freezes without a memory error
+
+- On 24 November one RAM step after another froze Windows with no memory error. The owner had switched on a GPU heat-soak mode in our tray app, which met a power target by switching the GPU load on and off. The GPU driver logged resets (nvlddmkm 153) all afternoon, one right before a freeze. Every freeze verdict of that evening was voided and retested with a steady full-power load. The retests froze again or failed with real TestMem5 errors, so the values were bad, but the freezes had not shown it.
+- Overnight on 24 to 25 November a checkpoint froze after 32 minutes, TestMem5 and the at-rest test clean to that point, with the GPU at a core curve that later failed its own warm tests.
+- **Rule since 25 November: a freeze with no TestMem5 or at-rest error and no WHEA record is unattributed. It gets one retest. A second freeze counts as a fail.** On 29 November the summer set froze Windows 4 minutes into y-cruncher, with no error of any kind; the retest passed.
+- Heat with a steady full load. A heater that cycles the GPU through its low-load clocks tests the GPU's voltage curve, not your RAM.
+
 ## Event log cheat sheet
 
 | Event | Meaning for tuning |
@@ -164,4 +186,12 @@ All of ours were clean except the first `sfc`, which repaired 62 Start Menu shor
 ## The final ladder we used
 
 RAM (15 November, DIMM fan on, no GPU heat): at-rest 45 minutes with 30 GiB held, y-cruncher VT3 60 minutes, TestMem5 anta777 60 minutes. Then CPU: Cinebench 2026 30 minutes with GPU heat, twice, at the final voltage. Then hot reboots.
+
+RAM on the water block (since 24 November): each step runs the at-rest test (24 GiB) and TestMem5 together for 25 minutes. The checkpoint, about 2.5 hours:
+
+1. At-rest test and TestMem5 together, 60 minutes, GPU heat on at the daily GPU settings.
+2. y-cruncher VT3 / FFTv4 / N63, 60 minutes, no GPU heat (CPU heat guard).
+3. At-rest test and TestMem5 again, 30 minutes, GPU heat on.
+
+The daily set passed it on 28 November with normal fans (hotter stick up to 40.75 C); the summer set passed it with the fans at 20% (up to 47.25 C).
 Results are in [ram/results.md](ram/results.md) and [cpu/results.md](cpu/results.md).

@@ -8,7 +8,7 @@
   some say microcode 0x129 or later eased it (pages 1482, 1637). See the [SA freeze thread](https://www.overclock.net/threads/14900k-14900k-cpu-sa-voltage-issue-freezing-problem-and-solved.1808469/).
 - Not documented by Intel.
 - How to check: at a known stable profile, raise SA in 10 to 20 mV steps with a short VT3 pass each. A freeze that appears at one step and goes away a step lower is the signature.
-- **Status here: not tested yet.** Our SA is a manual 1.250 V. We have no reason to raise it at 8400.
+- **Status here:** SA stays a manual 1.250 V. Both neighbours failed on the water block: 1.20 V a y-cruncher run (after 30 clean minutes of TestMem5), 1.30 V TestMem5 in about 2 minutes with cool sticks. Neither was a hard freeze, so this is a window, not the freeze bug as reported (Estimate).
 
 ## tWTR is set through tWRRD, and it moves when you are not looking
 
@@ -44,7 +44,8 @@
 - We first computed the floor with a wrong tRTP (50 + 11 = 61), then with the read-back one (49 + 23 = 72), and expected anything below it to fail.
 - **tRAS 68 passed twice with tRCD 49 and tRTP 23,** four clocks below that floor. tRAS 64 passed too.
 - So on this board the sum is where tRAS stops being the binding limit, not a point where it breaks. Below it: no gain, and in our runs no harm.
-- With the final tRTP of 12, tRCD + tRTP is 61, and tRAS 64 sits just above it.
+- With the tRTP of 12 of 15 November, tRCD + tRTP was 61, and tRAS 64 sat just above it.
+- On the water block tRTP went to 10 (entered 11), so the bound moved to 59, and the daily set runs tRAS 59. tRTP 9 / tRAS 58 and 8 / 57 passed step tests but failed warm checkpoints or froze Windows.
 - Read tRTP back before you compute anything from it.
 
 ## ASRock BIOS behaviours we hit
@@ -86,7 +87,7 @@ A NO TRAIN boots by itself after a few minutes. A NO POST sits there until someo
 
 ## A no-POST from one tertiary: tRDRD_sg 14
 
-- tRDRD_sg 15 passed twice. tRDRD_sg 14 gave no picture at all. Trained is 16. 15 is in the final set, and so is tWRWR_sg 15.
+- tRDRD_sg 15 passed twice. tRDRD_sg 14 gave no picture at all, six times in all, the last at DIMM 1.55 V on the water block. Trained is 16. 15 is in the final set, and so is tWRWR_sg 15.
 - tRDRD_sg tracks the DRAM's tCCD_L, about 5 ns, which is 21 clocks at 8400. The trained 16 is already far below that ([Pakhtunov](https://pakt.cc/en/ddr5/timings/)).
 - The _sg timings give little performance next to the _dg ones (Arni90, OCN-INTEL post 1), and they are reported as heat-sensitive on M-die.
 - So we went back to the trained value at the time and dropped tWRWR_sg from the plan. Both came back on 14 and 15 November, one clock each, and passed. The gain is too small to measure.
@@ -119,7 +120,8 @@ What we measured against those limits:
 - tCL 38 at DIMM 1.50 / 1.48 V passed every test, up to 62 C.
 - The kit had a history of instability around 55 to 60 C in summer, at XMP. Our numbers say the same thing: about 60 C is where this kit's margins run out.
 
-A water block was planned, with an expected result of about 40 to 45 C under heat soak (Estimate). Measured on the block since 22 November: 26 C at idle and 33 to 36 C under TestMem5 and y-cruncher, about 4 C over the water. On it, tREFI 131071 passed and 262143 failed TestMem5 (provisional; see [results.md](results.md#22-to-23-november-on-the-dimm-water-block)).
+A water block was planned, with an expected result of about 40 to 45 C under heat soak (Estimate). Measured on the block since 22 November: 26 C at idle and 33 to 36 C under TestMem5 and y-cruncher, about 4 C over the water. On it, tREFI 131071 passed short tests at about 35 C and 262143 failed TestMem5. In warm checkpoints (hotter stick about 41 C) 131071 failed and 65535 passed; after the PC was moved, only 32767 held under GPU load. See [results.md](results.md#23-to-29-november-long-checkpoints-and-what-they-overturned).
+At 8400 every hot run failed once the hotter stick passed about 43 to 44 C, which sits right at the 42 C remark above.
 Gaming barely loads the RAM. Running a large AI model from system RAM is the realistic hot case.
 
 ## Short runs and y-cruncher miss heat-bound refresh faults
@@ -135,7 +137,8 @@ Gaming barely loads the RAM. Running a large AI model from system RAM is the rea
 - Afterwards the same files on disk checked clean, with valid signatures. They had been corrupted in RAM while loading.
 - The startup failsafe never ran, because Windows never got far enough. The owner set every timing to Auto in the BIOS.
 - At 1.45 V, tCL 36 had fallen back softly. "It fell back softly last time" did not predict the next attempt at a different voltage.
-- **On the water block, at DIMM VDD 1.55 / VDDQ 1.50 V, tCL 36 passed the full search test** (at-rest test 14 minutes, TestMem5 15 minutes, two y-cruncher runs; sticks up to 36.2 C). It bought 0.6 ns of latency and about 1.4% in y-cruncher 2.5b. Provisional until the long checkpoint. See [results.md](results.md#what-tcl-36-bought).
+- **On the water block, at DIMM VDD 1.55 / VDDQ 1.50 V, tCL 36 passed the full search test** (at-rest test 14 minutes, TestMem5 15 minutes, two y-cruncher runs; sticks up to 36.2 C). It bought 0.6 ns of latency and about 1.4% in y-cruncher 2.5b, and it is in the daily set. See [results.md](results.md#what-tcl-36-bought).
+- tCL 34 froze Windows at 1.55 V, did not train with VDDQ 1.55 and SA 1.30 V added, and froze right after boot twice at VDD 1.60 V.
 
 ## DDR5 on-die ECC is invisible to WHEA
 
@@ -163,3 +166,31 @@ If your logger shows 0 C, it is not a cold DIMM.
 
 The control B failure was an FFTv4 checksum mismatch reported on an E-core. An in-cache y-cruncher run with no memory traffic passed for 8 minutes on the same settings.
 The error needed memory traffic, so it was RAM or IMC, not that core. y-cruncher names the thread that found the bad result, not the part that caused it.
+
+## 8400 has a heat limit near 43 C, and voltage does not move it
+
+- Hot test (Measured, 27 to 28 November): case fans at 20%, the GPU heating the loop to about 40 C water. Every run at 8400 failed TestMem5 once the hotter stick passed about 43 to 44 C, whatever we changed: looser tWRRD_sg, tRTP and tRAS, and **XMP with every RAM setting on Auto**.
+- Voltage did not help. VDD 1.60 V failed sooner (5:58 against 8:29). TX 1.40 V and VDDQ 1.55 V failed at the same point. SA 1.30 V failed before the sticks were warm.
+- The research lead for heat was lower voltage. VDD 1.50 / VDDQ 1.45 V on the daily timings failed in 42 seconds at 30 C: those timings need 1.55 / 1.50 V.
+- What worked was frequency: **DDR5-8000 with the same timings and voltages passed the full checkpoint hot**, hotter stick up to 47.25 C on 43.2 C water. It costs about 1.2 ns of latency and 2% of read bandwidth, and nothing in y-cruncher.
+- Caveat: these hot runs had the GPU at a +3000 MHz memory offset and, except XMP, the tuned set at tREFI 65535. Both were later found to cost margin (next section and [results.md](results.md#27-to-28-november-after-the-move)). 8400 was not re-run hot after those fixes.
+
+## A GPU memory overclock can fail the system RAM
+
+- Measured, 28 to 29 November, on a shared loop with the RTX 5090 at full load and the same core curve every time: with a +3000 MHz graphics memory offset the system RAM failed TestMem5 three times out of three (at 6:26, 24:40 and 17:03).
+  With the graphics memory at stock, and at +2000 MHz, the same RAM set passed the full 2.5-hour checkpoint. The DIMM and water temperatures matched within half a degree.
+- So it is not heat. The mechanism is not proven: power delivery or electrical noise from the card are our suspects (Estimate). The GPU's own 3-hour warm test at +3000 on the same core curve ran clean, so a GPU stability test does not catch it either.
+- Rule: **validate the RAM with the GPU loaded at the GPU settings you will actually use**, not at stock and not with the GPU idle.
+
+## Keep the SMBus quiet
+
+- The SPD hub on each DIMM sits on the board's SMBus, shared with the DIMM temperature sensors, the RAM lighting controller and the PMIC.
+- Measured, 25 November: our tray app had started reading the DIMM temperatures over the SMBus the evening before. It paused while tests ran, but raced at their start, and our own logger read the same bus. A set that had failed in minutes, even cold, passed 60 minutes of the at-rest test with TestMem5 twice once the tray app's SMBus driver module was disabled. One change followed by passes; not proven as the cause.
+- On 24 November checkpoint errors had also come right after screen wakes, when the tray app switched the RAM lighting over the same bus. Removing that path did not stop them, so that one was margin.
+- On 27 November the kit vendor's own lighting service was found running since October, polling the DIMMs at every boot. It was stopped and disabled; the next hot run failed later than before, but still failed.
+- What we do now: nothing reads or writes the DIMM SMBus during tests or daily use except our own read-only temperature logger, which also ran through every pass. The research recommends the BIOS option "SPD Write Disable", which blocks writes to the SPD hub; not yet set here. A lighting controller error is not a memory fault, but a stray write to the hub or PMIC could be (Estimate).
+
+## The dg turnarounds stay on Auto
+
+- tRDRD_dg and tWRWR_dg were on Auto (the live value is not shown in the export). 8 passed a 30-minute TestMem5 step on 24 November.
+- Under the checkpoint load (the at-rest test beside TestMem5, GPU heat on), both 8 and 9 failed within 3 minutes, and 8 failed again in the winter steps on cold sticks (at 25:08). They stay on Auto.

@@ -206,3 +206,16 @@ Later that day an at-rest memory test with GPU heat beside it hard-reset the PC 
 
 Final validation on 15 November: at-rest 45 minutes, y-cruncher 60 minutes, TestMem5 60 minutes, all clean. See [results.md](results.md).
 Cinebench 30 minutes with GPU heat and five hot reboots passed on 14 November, on the set of that day (tREFI 65535, tRP 48, tWR 16).
+
+## 12. Since 24 November: the step test is the checkpoint load
+
+The first push on the water block passed every step on 30 minutes of TestMem5 and then failed its checkpoint in 12 minutes. TestMem5 beside the at-rest test is a different load from TestMem5 alone. What we run now:
+
+1. **Step:** the at-rest test (24 GiB, checked every 2 minutes) and TestMem5 together for 25 minutes. y-cruncher only in the checkpoint. A pass is kept, a test error drops the value and the queue moves on, a crash or no-train writes the last good set back by itself.
+2. **Checkpoint on the combination, about 2.5 hours:** at-rest test with TestMem5 60 minutes, y-cruncher 60 minutes, at-rest test with TestMem5 30 minutes. The memory phases run with the GPU heating the loop at the GPU settings used every day; y-cruncher runs without it, for the CPU's sake.
+3. **Warm** means 35 C water with GPU heat, or the hotter stick at 40 C. A pass below that is a cool pass. A checkpoint whose warm phase stays cool is not counted.
+4. **An unattributed freeze** (no TestMem5 or at-rest error, no WHEA record) gets one retest; a second freeze counts as a fail. Disk checks run by themselves after every unclean stop.
+5. **Nothing on the DIMM SMBus** during a test: no lighting control, no temperature polling by other tools. Our own read-only logger kept running in every test, the passes included, so it is not the suspect here.
+6. **A steady GPU heater.** A heater that meets a power target by switching the GPU on and off froze Windows and was taken out.
+7. **Configurations by condition**, each kept as a full settings file for its own BIOS profile slot: daily (normal fans, GPU loaded, sticks up to about 41 C), and summer (DDR5-8000, fans at 20%, sticks up to 47 C). A cold-weather set with tighter values was tried and dropped.
+

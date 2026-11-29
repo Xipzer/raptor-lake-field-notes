@@ -253,7 +253,51 @@ It found errors (a) to (h) below. Then the sweep went on:
 - **Tried:** tRAS 44. **Passed**, but it proves nothing: below tRCD + tRTP (61 here) tRAS is not binding.
 - **Broke:** tWRRD_sg 60 + tRFC 640 as a pair (y-cruncher after 5 sections). tWRRD_sg 60 alone **passed**. tRFC 640 alone is under test.
 - **Broke:** tRDWR 18 / 18 still does not train at the new voltages (fallback timings, boot 195 s). Reverted.
-- **Owed:** the long checkpoint on the final combination and a hold with warm water. Until then the set is provisional.
+- **Tried:** tRFC 640 alone. **Passed** two y-cruncher runs.
+- **Broke, all of it:** pinning VDD2 at 1.45 V failed y-cruncher; the control with VDD2 back on Auto failed too, and then Windows froze three times in five minutes. The owner loaded his saved BIOS profile. `chkdsk` found corrupt file records and cluster-bitmap damage; an offline repair, DISM and `sfc` fixed it.
+  **Learned:** the quick keeps were never stable together. The review from the other machine had warned that they rested on one or two y-cruncher runs each.
+- **Tried:** the base (15 November set plus tCL 36 at 1.55 V, tREFI 131071, VDD2 pinned): 60 minutes of the at-rest test with TestMem5, clean; y-cruncher clean for 49 minutes until a power cut took out both machines.
+- **Mistake:** the checkpoint first logged phase 1 as FAIL, counting the informational boot WHEA record again (a second script had the old count). And its warm phase never got warm: the GPU heat could not start from a service unit, for the same missing-path reason as the day before. Corrections (s) and (t).
+- **Tried:** the 1.55 V push with 30 minutes of TestMem5 per step, about 25 steps into the night. Floors found: tCWL 30, tRCDW 30, tRCD 49, tRRD_L 11, tWRWR_sg 12, tWRRD_sg 60, tWRRD_dg 44 (it trained now), tRTP 8 with tRAS 57. tCL 34 froze Windows. tRDRD_sg 14 failed to POST for the sixth time; the owner recovered it from his saved BIOS profile.
+- **Mistake:** two stalls in the chain. One step wrote the SA voltage value into the SA mode field, the script died, and the PC sat on a failed set for 4.5 hours. Another died on a file our own read-only check held open.
+
+## 24 November: the push fails its checkpoint
+
+- **Broke:** the combination, TestMem5 at 12:01, and again at 8:42 with TX and tRRD_S / tFAW given back. The step test had run TestMem5 alone; the checkpoint runs it beside the at-rest test, a different load. From here every step runs that load for 25 minutes.
+- **Suspected:** the errors came right after screen wakes, when our tray app switched the RAM lighting over the SMBus. Lighting sync off and the RAM lighting module removed: it still failed. Margin, then.
+- **Control:** the base, warm, with the owner using the PC: **passed** (hotter stick 42.0 C). Rebuilt in groups: write latency passed, tWRWR_sg 12 and tWRRD_dg 44 passed, tWRRD_sg 61 failed TestMem5.
+- **Broke, or so we thought:** the row and read values froze Windows one after another. Then the owner mentioned he had switched on the tray app's GPU heat-soak mode for these tests. It duty-cycles the GPU; the GPU driver had logged resets all afternoon. All freeze verdicts voided. Correction (u).
+- **Retested** with a steady load: tRTP 8 / tRAS 57 froze again, tRP 42 and the dg pair at 8 and 9 failed TestMem5. Real.
+
+## 25 November: SMBus, and the rules
+
+- **Broke:** the overnight checkpoint froze after 32 minutes, no memory error. With the GPU on a milder profile the rerun failed TestMem5 at 16:31. One step back still failed, in 4:42, cold.
+- **Tried:** disabling the SMBus driver module of our tray app, which had started reading DIMM temperatures the evening before. **Passed:** the same set, 60 minutes twice, and y-cruncher 60 minutes. SMBus polling has stayed off.
+- **Agreed rules:** a freeze with no memory error is unattributed and gets one retest; warm means 35 C water with GPU heat or a hotter stick at 40 C.
+- **Tried:** a 3-hour GPU test with the RAM idle, to see whether the GPU caused the freezes. It logged a driver reset at full clock. The GPU side is in blackwell-field-notes.
+
+## 26 November: the 1.55 V set passes, and 1.60 V buys nothing
+
+- **Broke:** the warm checkpoint (GPU heat, graphics memory at stock) at 9:36 with tRTP 9 / tRAS 58, and at 12:11 with 10 / 59. The same set had passed twice at 38 C without GPU heat.
+- **Fixed:** tREFI 131071 to 65535. The full warm checkpoint **passed** (hotter stick 41.5 C, water 37.4 C). 71.15 ns, 127.5 GB/s, y-cruncher 116.5 s.
+- **Tried:** VDD 1.60 V and the values that had failed at 1.55 V. tRTP 9 / tRAS 58, tRP 42, the dg pair at 9 and tRFC 650 passed their steps; tCL 34 froze at boot twice; tRCD 48, tRRD_L 10, tCWL 28, tWR 8 and tWRRD_sg 62 failed. The combination failed its checkpoint twice; without tRP 42 and the dg pair it passed the hour.
+- **Measured:** 70.35 ns, 126.9 GB/s, y-cruncher 116.6 s. No gain over 1.55 V. **Kept 1.55 V.**
+
+## 27 to 28 November: a house move, a hot limit, and the GPU
+
+- **Moved:** the PC went to a new house. A power cut during the move ended a GPU test.
+- **Broke:** the hot test (fans at 20%, water near 40 C) on the 1.55 V set, at VDD 1.60 V, with the kit vendor's DIMM-polling service stopped, with looser timings, and at **XMP**: every run failed TestMem5 once the sticks passed about 43 to 44 C. Then SA 1.30, TX 1.40 and VDDQ 1.55 V: no help.
+- **Broke:** the same set under normal fans and GPU heat, at 4:56 with the sticks at only 36 C. It had passed 2.5 hours at 41.5 C two days earlier. XMP passed the same test. **Learned:** the move cost margin, and the hot verdicts of the day before are suspect too. Correction (v).
+- **Rebuilt** from XMP in four groups without GPU heat: all passed. With GPU heat it failed at 6:26 with the graphics memory at +3000, at 30:39 at stock.
+- **Fixed:** tREFI 32767. The full checkpoint **passed** with GPU heat and the graphics memory at stock. Then at +3000 it failed at 24:40, and at +2000 it **passed**. **Daily set validated.** 71.75 ns, 123.8 GB/s, y-cruncher 116.7 s.
+- **Tried:** a winter set for cold sticks: four values passed 25 minutes each. Their combinations failed one-hour checkpoints at 32 to 36 C.
+
+## 29 November: summer, and done
+
+- **Broke:** +3000 graphics memory once more on the daily set, at 17:03. Three of three. Daily GPU memory offset: +2000.
+- **Dropped:** the winter set. Winter uses the daily set.
+- **Broke:** VDD 1.50 / VDDQ 1.45 V, the research lead for heat, in 42 seconds on cold sticks.
+- **Tried:** DDR5-8000 with the daily timings, hot. The first hour **passed** at 47.25 C; then Windows froze 4 minutes into y-cruncher, with no error of any kind. Unattributed, so one retest: y-cruncher and the last hot phase **passed**. **Summer set validated.** 72.90 ns, 121.2 GB/s, y-cruncher 116.5 s.
 
 ## Corrections of our own errors
 
@@ -280,6 +324,11 @@ Things we wrote down as facts or results and later found to be wrong. Each is fi
 | (p) | "Your repaste photos show it worked" | The photos were of the other machine's CPU, and no temperature data had been looked at | The owner |
 | (q) | "Without the fan, TestMem5 failed at 15:39 with the sticks at 70 to 73 C, so the block is required" (20 Nov, not published before) | Almost certainly not a memory error. Our script ran TestMem5 for a fixed 15 minutes and then killed all its processes; when the workers die first, the main process logs "An error 10 occurred in the program". What 20 November showed is only 15 minutes at 70 to 73 C without an in-test error | The same line at the scripted stop of a clean run on 22 Nov |
 | (r) | "FAIL: tRP 44, tRAS 56, tCWL 32, tWR 10" | A pass. The one WHEA record was the informational boot record (id 3) written at every boot since 21 Nov. The checker now counts warning level and worse | Read the record |
+| (s) | "Checkpoint phase 1 FAIL" on the 1.55 V base (23 Nov) | A clean hour. The checkpoint script still counted the informational boot record that the step checker had stopped counting | Read the record |
+| (t) | "The 1.55 V base passed its warm phase" | The GPU heat never started (a program not on the path of a service unit), so the water stayed at 30 C. Cool pass only. The checkpoint now refuses a warm phase that stays under 35 C water | Read the water log |
+| (u) | "tWRRD_sg 60, tRP 42, tRTP 8 / tRAS 57 and the dg pair froze Windows" (24 Nov) | Not proven by those freezes: a duty-cycled GPU heater was running and the GPU driver was resetting. The values did fail when retested with a steady load | The owner told us he had switched it on; the GPU driver events |
+| (v) | "8400 fails above 43 to 44 C, a heat limit of these DIMMs" (27 Nov) | Probably still true, but not shown cleanly: those runs had the GPU at +3000 graphics memory and the tuned set at tREFI 65535, both later found to cost margin. 8400 has not been re-run hot since | The +3000 pairs and the after-move rebuild |
+| (w) | "Pinning VDD2 at 1.45 V failed" (23 Nov) | The stack under it was unstable; the control with VDD2 on Auto failed the same way | The control |
 
 Earlier ones, already described above: the XMP baseline logged as FAIL (a text match on "Stop on Error"); the tRFC 630 no-train suspected to be a shutdown hang (it was a real training failure).
 
@@ -319,3 +368,11 @@ Two of these did damage beyond the notes:
 27. Measure the gain before you pay for it. tCL 36 got ten latency samples and three y-cruncher runs against tCL 38 before it was kept, and the ranges did not overlap.
 28. A timing that passes below its binding floor is not a gain. Check what actually limits it before you publish the number.
 29. Write down the system state with every number. On 22 November the unchanged RAM set ran y-cruncher 2.5b 9 to 13% slower than on 15 November, with virtualization-based security and background scans running.
+30. Short tests have a cost beyond a wasted run. Our quick keeps ended in an offline file-system repair.
+31. The step test must be the checkpoint load. TestMem5 alone and TestMem5 beside the at-rest test are different tests.
+32. A 25-minute pass on each value says nothing about the combination. Give every combination an hour.
+33. The GPU is part of the RAM test. A graphics memory offset failed the system RAM 3 of 3 times at the same temperatures.
+34. A freeze without an error is not a verdict. Retest once, and look at what else was running: our "RAM freezes" were a duty-cycled GPU heater.
+35. Moving a PC is a change. Re-validate after transport.
+36. Frequency, not voltage, bought heat tolerance. 8000 with the same timings held to 47 C and cost nothing in y-cruncher.
+37. Keep the SMBus quiet during memory tests. Every tool that reads the DIMMs is a suspect.

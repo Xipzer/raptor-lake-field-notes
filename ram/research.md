@@ -220,5 +220,9 @@ Regulars on the forums who give a number put their daily ceiling at about 1.65 t
 ### What we did with it
 
 - 22 November, on the first pass: the owner raised his DIMM VDD daily cap from 1.50 to 1.55 V, the range with the most support. VDDQ 1.50 V. tCL 36 then passed (see [results.md](results.md#22-to-23-november-on-the-dimm-water-block)).
-- 23 November: the owner asked for two more configurations, the same tune maxed at 1.60 V and DDR5-8600 at up to 1.60 V. Not run yet. The 1.55 V set stays its own configuration.
+- 23 November: the owner asked for two more configurations, the same tune maxed at 1.60 V and DDR5-8600 at up to 1.60 V.
+- 26 November: the 1.60 V set was run. tCL 34, tRCD 48, tRRD_L 10, tCWL 28 and tWR 8 still failed; the set that passed measured 70.35 ns against 71.15 ns at 1.55 V, with the same y-cruncher time. No measurable gain, so the daily set stays at 1.55 V. DDR5-8600 was not run.
+- With hot sticks (about 43 C and up) more voltage did not help: VDD 1.60 V failed sooner, VDDQ 1.55 V and TX 1.40 V changed nothing, SA 1.30 V failed even cold.
+- A second research pass (28 November) suggested lower DIMM voltage, about 1.49 / 1.44 V, holds better hot. VDD 1.50 / VDDQ 1.45 V on the daily timings failed in 42 seconds on cold sticks, so that lead is closed for these timings. The same pass recommends the BIOS option "SPD Write Disable".
+- What bought heat tolerance was frequency: DDR5-8000 with the same timings passed at 47.25 C. See [results.md](results.md#summer-set-ddr5-8000-validated-29-november).
 - Our sticks run 26 C at idle and 33 to 36 C under test, cooler than nearly every report in the table. Cool sticks do not change what the datasheets say.

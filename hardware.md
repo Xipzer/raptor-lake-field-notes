@@ -28,6 +28,7 @@
 - RAM: no airflow at first. Since about midnight on 12 to 13 November a loose 120 mm fan sits wedged under the DIMMs, centred.
   It has not moved since (it was unplugged for part of one test on 14 November, noted where it matters). It was disconnected for good on 20 November.
   Since 22 November an IceMan direct-touch DIMM water block cools the sticks, in the same loop: 26 C at idle, 33 to 36 C under memory tests, about 4 C over the water. The stick RGB is gone (the LEDs came off during the fit).
+  With the GPU heating the loop (water 36 to 37 C) the hotter stick reaches about 41 C in TestMem5 and 45 C in y-cruncher; with the case fans held at 20% (water about 43 C), 47 C. Above about 43 C in TestMem5, 8400 stopped holding; see [ram/results.md](ram/results.md#the-hot-limit-of-8400).
 
 DIMM temperature under the same y-cruncher load (measured, SPD hub sensors, cooler stick / hotter stick):
 

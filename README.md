@@ -57,7 +57,7 @@ Rails we kept, and you should too:
 2. **Know your way back before you start.** Save the working BIOS profile to a slot. Know where your Clear CMOS jumper is. Have a failsafe that restores the last good settings without you, and know what it cannot do: a no-POST or a hard freeze needs hands.
 3. **Set hard stop limits before the run, not during it.** Ours: Vcore never above 1.360 V, coolant 45 C, and a stop on any error.
 4. **A single pass is not stability.** Run it twice. Run it long. Run it hot. Run a control with nothing changed.
-5. **Heat is part of the test.** A setting that passes on cold water can fail an hour later on warm water. A RAM setting that passes at 52 C can fail at 60 C. Test at the temperature real use reaches, and keep the CPU cool while you test the RAM.
+5. **Heat is part of the test.** A setting that passes on cold water can fail an hour later on warm water. A RAM setting that passes at 52 C can fail at 60 C. Test at the temperature real use reaches, and keep the CPU cool while you test the RAM. On a shared loop, load the GPU at the settings you use every day: a GPU memory overclock made our system RAM fail.
 6. **Check your files after crashes.** `chkdsk /scan` and `sfc /scannow` after any session with a crash. Unstable RAM can corrupt data silently.
 7. **Distrust your own tooling.** Many of our "failures" were bugs in our scripts, and some of our "facts" were wrong. See [fafo-log.md](fafo-log.md).
 8. **Voltage is a one-way street.** Raptor Lake degrades with voltage and heat (Intel's own statement). Lower clocks are free to undo. Lost silicon is not.
@@ -66,41 +66,11 @@ Rails we kept, and you should too:
 
 Nothing here is a recommendation to run any setting. Direct-die cooling, liquid metal, fixed voltages and memory overclocks all carry real risk of damage and data loss. You own the outcome.
 
-## Status: 23 November 2026
+## Status: 29 November 2026
 
-**The RAM is being retuned on a DIMM water block (fitted 22 November). The new set is provisional**: every step below passed its own search test, but the long checkpoint (at-rest test, y-cruncher and TestMem5, an hour each) and a hold with warm water are still owed.
-Until they pass, the validated RAM set is the 15 November one in the next table. The CPU set is unchanged since 15 November.
+**The tuning is finished.** The RAM was retuned on a DIMM water block (fitted 22 November) and validated on 28 November with the GPU loaded; a lower-frequency summer set followed on 29 November. The CPU set is unchanged since 15 November.
 
-### RAM on the DIMM water block (provisional, 22 to 23 November)
-
-An IceMan direct-touch DIMM water block replaced the fan under the sticks. Measured: sticks 26 C at idle (water 25.5 C), 33 to 36 C under TestMem5 and y-cruncher, about 4 C over the water (highest 4.3 C).
-Before: 62 C on the hotter stick in TestMem5 with the fan, 70.5 / 73.25 C after 15 minutes of TestMem5 with the fan unplugged.
-Then the retune, one step at a time, at DIMM VDD 1.55 V / VDDQ 1.50 V (the owner raised his daily cap from 1.50 to 1.55 V after a voltage research pass; see [ram/research.md](ram/research.md#11-daily-dimm-voltage-third-round-22-to-23-november)).
-
-| Setting | Validated 15 Nov | On the block, provisional | What failed |
-|---|---|---|---|
-| tCL | 38 | **36** | 36 had corrupted memory at boot at 1.50 V; at 1.55 V it passed the full test |
-| tCWL | 34 | **28** | 26: y-cruncher error at once |
-| tRP | 46 | **42** | 41: y-cruncher error at once |
-| tRAS | 64 | 44 entered | Not binding: see below |
-| tWR | 12 | **10** | 8: failed in a batch, by elimination |
-| tRFC / tRFC2 | 660 | **650** | 640: under test |
-| tRFCpb | 420 | 420 | 410: HYPERVISOR_ERROR bugcheck at boot |
-| tREFI | 32767 | **131071** | 262143: TestMem5 error |
-| tWRRD_sg | 64 | **60** | lowest tried (60 with tRFC 640 failed as a pair) |
-| tRDWR_dg / _sg | 19 / 19 | 19 / 19 | 18: still does not train |
-| DIMM VDD / VDDQ | 1.50 / 1.48 V | **1.55 / 1.50 V** | |
-
-Everything else as in the validated table. tRAS 56, 52, 48 and 44 broke nothing, but on this platform tRAS is not binding below tRCD + tRTP (49 + 12 = 61 here): after a read the controller cannot precharge earlier than that anyway. So the effective value is bounded by tRCD + tRTP, and tRAS 44 is not a working timing to copy.
-
-What tCL 36 bought, measured in repeated samples on the same evening: latency 70.90 to 70.30 ns (median of 10 each, ranges 70.6 to 71.2 and 69.8 to 70.4, so they do not overlap), y-cruncher 2.5b about 1.4% faster (116.8 to 116.9 s against 117.9 to 119.4 s), read bandwidth unchanged.
-Windows virtualization-based security (Credential Guard, memory integrity) was running during all these measurements, so absolute CPU-side numbers are lower than on an unencumbered system and do not compare with the 15 November figures. Details: [ram/results.md](ram/results.md#22-to-23-november-on-the-dimm-water-block).
-
-### Validated set, 15 November
-
-The sections below describe the validated set. The RAM set passed a three-hour memory validation on 15 November. The CPU set was found and confirmed the same day, after the liquid-metal repaste.
-
-#### Final set
+### Final set
 
 | Part | Setting |
 |---|---|
@@ -108,44 +78,61 @@ The sections below describe the validated set. The RAM set passed a three-hour m
 | E-cores | 46x |
 | Ring | 50x |
 | Vcore | fixed 1.320 V, LLC Level 1 |
-| RAM | DDR5-8400, the timings in the table below |
+| RAM, daily | DDR5-8400 Gear 2, the timings in the table below |
+| RAM, summer | the same timings and voltages at DDR5-8000 |
 | Other | AC/DC load line 0.50 / 0.50, SA 1.25 V, core C-states on, package C-state off, Tj Max 115, iGPU disabled (all monitors on the graphics card) |
 
-#### RAM: final set (validated)
+### RAM: daily set (validated 28 November)
 
-Validation (Measured, DIMM fan on, no GPU heat): an at-rest test with 30 GiB held and checked every 2 minutes for 45 minutes (0 flips),
-60 minutes of y-cruncher (30 sections, WHEA 0), and 60 minutes of TestMem5 0.13.1 with the anta777 config (81% of memory, hotter stick up to 62.0 C).
+2x24 GB SK hynix 24 Gb M-die on an IceMan direct-touch DIMM water block, in the same loop as the CPU and the RTX 5090.
 
-| Setting | XMP | Final | First value that failed |
-|---|---|---|---|
-| Speed | DDR5-8400, Gear 2 | same | 8600 not tried (no gain expected) |
-| tCL | 40 | 38 | 36: corrupts memory at boot (waits for the DIMM water block) |
-| tCWL | 40 | 34 | lowest tried |
-| tRCD | 52 | 49 | 48: startup crash loop |
-| tRCDW | 52 | 32 | lowest tried |
-| tRP | 52 | 46 | lowest tried (the floor of the ladder) |
-| tRAS | 132 | 64 | not binding below tRCD + tRTP |
-| tRTP | 23 | 12 (entered 13) | 12 is the chip minimum. The BIOS shows the entered value minus 1 |
-| tWR | 48 | 12 | lowest tried |
-| tRRD_L | 12 | 11 | 10: startup crash loop |
-| tRFC / tRFC2 | 922 | 660 | 650: test error when warm |
-| tRFCpb | 796 | 420 | 400: blue screen at startup |
-| tREFI | 32767 | 32767 | 49151 and 65535: TestMem5 errors at about 60 C on the hotter stick |
-| tWRRD_dg / tWRRD_sg | 62 / 94 | 46 / 64 | 44: no train / 62: test error at once |
-| tRDWR_dg / tRDWR_sg | 22 / 22 | 19 / 19 | 18: no train (each alone and as a pair) |
-| tRDRD_sg | 16 (trained) | 15 | 14: no POST |
-| tWRWR_sg | 16 (trained) | 15 | lowest tried |
-| Command Rate | 2N | 2N | 1N: no train |
-| TX (ASRock VDD_IMC) | 1.45 V | 1.35 V | |
-| VDD2 (ASRock VDD_CPU) | 1.45 V | 1.45 V | 1.42 V: test error |
-| VCCSA | 1.25 V | 1.25 V | not moved |
-| DIMM VDD / VDDQ | 1.45 / 1.45 V | 1.50 / 1.48 V | needed for tCL 38 |
+| Setting | XMP | 15 Nov (DIMM fan) | Daily | What failed one step tighter |
+|---|---|---|---|---|
+| tCL | 40 | 38 | **36** | 34: Windows froze (1.55 V) or froze at boot (1.60 V) |
+| tRCD | 52 | 49 | **49** | 48: TestMem5 error within 4 s, at 1.55 and 1.60 V |
+| tRP | 52 | 46 | **43** | 42: TestMem5 error warm; it passes 25-minute steps on cold sticks, not an hour |
+| tRAS | 132 | 64 | **59** | Binding floor: tRCD + tRTP = 49 + 10 |
+| tCWL | 40 | 34 | **30** | 28: TestMem5 error |
+| tRCDW | 52 | 32 | **30** | 28 (paired with tRTP 11, which passed alone): TestMem5 error |
+| tRTP | 23 | 12 (entered 13) | **10 (entered 11)** | 9: TestMem5 error warm; 8: froze Windows. The board runs the entered value minus 1 |
+| tWR | 48 | 12 | **10** | 8: TestMem5 error |
+| tRRD_L | 12 | 11 | **11** | 10: TestMem5 error within seconds |
+| tRRD_S / tFAW | 8 / 32 | 8 / 32 | **8 / 32** | 6 / 24 and 4 / 16 passed alone; no measurable gain, so not kept |
+| tRFC / tRFC2 | 922 | 660 | **660** | 650: TestMem5 error at 0:39 |
+| tRFCpb | 796 | 420 | **420** | 410: HYPERVISOR_ERROR bugcheck at boot |
+| tREFI | 32767 | 32767 | **32767** | 65535 passed warm on 26 Nov and lost it after the PC was moved; 131071 failed warm |
+| tRDRD_sg | 16 (trained) | 15 | **15** | 14: no POST (six times) |
+| tWRWR_sg | 16 (trained) | 15 | **12** | 10: no boot |
+| tWRRD_sg / tWRRD_dg | 94 / 62 | 64 / 46 | **63 / 44** | 62: TestMem5 error warm / 42: no boot |
+| tRDWR_sg / tRDWR_dg | 22 / 22 | 19 / 19 | **19 / 19** | 18: no train |
+| tRDRD_dg / tWRWR_dg | Auto | Auto | **Auto** | 8 and 9: TestMem5 errors |
+| DIMM VDD / VDDQ | 1.45 / 1.45 V | 1.50 / 1.48 V | **1.55 / 1.50 V** | 1.50 / 1.45 V failed in 42 s. 1.60 V bought nothing measurable |
+| TX (ASRock VDD_IMC) | 1.45 V | 1.35 V | **1.35 V** | 1.30 V passed, given back for margin |
+| VDD2 (ASRock VDD_CPU) | 1.45 V | 1.45 V (Auto) | **1.45 V, pinned** | |
+| VCCSA | 1.25 V | 1.25 V | **1.25 V** | 1.20 and 1.30 V both failed |
 
-The biggest lesson of the RAM work: **the faults that were left were heat-bound.** tREFI 65535 passed every short run and both long y-cruncher runs,
-then failed TestMem5 after 16 to 50 minutes with the hotter stick near 60 C. Looser refresh times (tRFC 688, tRFCpb 460) did not fix it. A shorter refresh interval did.
-The two sticks run 6 to 9 C apart. See [ram/results.md](ram/results.md).
+Validation (Measured, normal fans, the GPU heating the loop at the GPU settings used every day): the at-rest test (24 GiB held and checked every 2 minutes) and TestMem5 together for 60 minutes, y-cruncher 60 minutes, then the at-rest test and TestMem5 again for 30 minutes. All clean, hotter stick up to 40.75 C (45.2 C in the y-cruncher phase), water up to 36.5 C.
+Measured: **71.75 ns** latency (our meter, median of 10), **123.8 GB/s** read, **y-cruncher 2.5b 116.7 s** (median of 3).
 
-#### CPU: final set (validated)
+### RAM: summer set (validated 29 November)
+
+The same timings and voltages at DDR5-8000. It passed the same checkpoint hot: case fans at 20%, water up to 43.2 C, hotter stick up to **47.25 C**.
+Measured: 72.90 ns, 121.2 GB/s, y-cruncher 2.5b 116.5 s. Dropping to 8000 costs about 1.2 ns and 2% of bandwidth, and nothing in y-cruncher.
+At 8400 every hot run failed once the sticks passed about 43 to 44 C, even at XMP (with a caveat: see [ram/results.md](ram/results.md#the-hot-limit-of-8400)).
+
+### What the last week taught us
+
+- **The provisional set of 22 November collapsed.** Values kept on 7-minute y-cruncher runs failed together, froze Windows three times and left file-system damage that needed an offline repair.
+- **25-minute step passes overstate margin.** Four "winter" values (tRP 42, tRTP 8 / tRAS 57, tWRRD_sg 60, tRRD_S 4 / tFAW 16) each passed 25 minutes. Their combinations failed one-hour checkpoints with the sticks at only 32 to 36 C. Validate the combination for an hour.
+- **The GPU's memory overclock made the system RAM fail.** With a +3000 MHz graphics memory offset on the RTX 5090, TestMem5 failed under GPU load three times out of three (at 6:26, 24:40 and 17:03), while stock and +2000 passed the full 2.5-hour checkpoint at the same temperatures. Mechanism unproven (power or electrical noise suspected). Validate the RAM with the GPU loaded at the GPU settings you will actually use.
+- **Moving the PC cost margin.** After a house move the 26 November set (tREFI 65535) failed within minutes under GPU load; XMP passed. tREFI 32767 gave the margin back.
+- **Voltage does not buy heat tolerance here.** With hot sticks, VDD 1.60 V failed sooner, TX 1.40 V and VDDQ 1.55 V changed nothing, SA 1.30 V failed even cold. Lowering to VDD 1.50 / VDDQ 1.45 V failed within a minute, cold.
+- **SMBus polling coincided with memory errors.** A set that failed in minutes passed an hour twice once our tray app stopped reading DIMM temperatures over the SMBus. No other tool polls the DIMMs now (our own read-only logger ran through every pass too); BIOS "SPD Write Disable" is the research recommendation.
+- **An unattributed freeze gets one retest.** A freeze with no memory error is not a verdict. The summer set froze Windows once in y-cruncher and passed the retest.
+
+Details: [ram/results.md](ram/results.md#23-to-29-november-long-checkpoints-and-what-they-overturned). The earlier lesson still stands: **the faults that are left are heat-bound**, and the hotter stick sets the limit. The new one: the GPU load is part of the RAM test too.
+
+### CPU: final set (validated 15 November)
 
 Every CPU step after the repaste ran the memory runs and then Cinebench 2026 with the GPU heating the loop: 10 minutes to search, 30 minutes for the voltage steps.
 
@@ -158,7 +145,7 @@ Every CPU step after the repaste ran the memory runs and then Cinebench 2026 wit
 - **Repaste, 14 November:** the liquid metal on the die, only 3 to 4 days old, had turned to a matt crust over the P-core area. A fresh syringe fixed it.
   Same 30-minute test at 57x / 1.340 V: 421 W, hottest core 106 C before; 411 W, 96 C after. See [cpu/thermals.md](cpu/thermals.md) and [cpu/results.md](cpu/results.md).
 
-#### Before and after (Measured, 15 November)
+### Before and after (Measured, 15 November)
 
 Same suite on each profile: our latency meter three times (best kept), y-cruncher bench 2.5b, one run each of Cinebench 2026 multi and single. Water about 28 C at the start of each.
 
@@ -179,6 +166,7 @@ How to read it:
 - The original profile was not stable. It logged two corrected errors right after boot and could not finish an all-core Cinebench run.
 
 The latency meter is ours. It is not AIDA64 and the numbers do not compare with AIDA64 numbers.
+The 28 November RAM figures above were taken with virtualization-based security running (found on 22 November) and do not compare with this table; see [ram/results.md](ram/results.md#what-the-retune-bought) for a same-state comparison.
 
 ### Printer
 
@@ -188,9 +176,9 @@ The latency meter is ours. It is not AIDA64 and the numbers do not compare with 
 
 ### Still to come
 
-1. **Finish the RAM stage on the water block** (fitted 22 November; the re-runs of tREFI and tCL 36 are done, see above): the result of tRFC 640, then the long checkpoint on the final combination (at-rest test, y-cruncher and TestMem5, an hour each) and a hold with warm water (GPU heat on), then the combined CPU and RAM sign-off, moved here by the owner.
-   If the checkpoint fails, the fallback is the set from before the quick steps: tCL 36 at 1.55 V and tREFI 131071, everything else as on 15 November.
-2. Printer: the same RAM and CPU method.
+1. Printer: the same RAM and CPU method.
+2. Projector, optional: 8400 hot again now that tREFI is 32767 and the graphics memory offset is +2000, to see how much of the 43 to 44 C limit was the GPU offset.
+3. BIOS "SPD Write Disable", recommended by the research and not yet set.
 
 ## Top quirks at a glance
 
@@ -198,7 +186,10 @@ The full list, with public sources, is in [quirks.md](quirks.md). The ones that 
 
 | Quirk | Remedy |
 |---|---|
-| tREFI above 32767 passed every short test and failed TestMem5 with the hotter stick near 60 C | Test RAM hot, with TestMem5 as well as y-cruncher. Looser tRFC does not fix it |
+| tREFI above 32767 passed every short test and failed TestMem5 with the hotter stick near 60 C (and, on the water block, near 41 C) | Test RAM hot, with TestMem5 as well as y-cruncher. Looser tRFC does not fix it |
+| A +3000 MHz graphics memory offset made the system RAM fail TestMem5 under GPU load, 3 of 3 times | Validate the RAM with the GPU loaded at your daily GPU settings |
+| Four values that each passed 25 minutes failed together within an hour | Validate every combination for an hour before keeping it |
+| A tool polling the DIMMs over the SMBus coincided with memory errors | One read-only logger at most on the DIMM SMBus; consider BIOS "SPD Write Disable" |
 | A force-stopped TestMem5 logs "An error 10 occurred in the program", which looks like a memory failure | Read the TestMem5 log before you stop it; an error at the scripted stop time is not a result |
 | A 10-minute Vcore floor was 30 mV too low | Search with 10 minutes, confirm with 30 minutes, twice |
 | A marginal tCL 38 made three innocent steps fail | Run the unchanged base (a control) whenever failures cluster |

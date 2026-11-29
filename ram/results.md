@@ -4,11 +4,72 @@ Projector, Kingston FURY Renegade 2x24 GB DDR5-8400, SK hynix 24 Gb M-die. CPU a
 Latency is our own pointer-chase figure (lower is better). It is not AIDA64 and does not compare with AIDA64 numbers.
 DIMM temperatures are peaks during the test, cooler stick / hotter stick.
 
-**Status: 23 November 2026. The RAM is being retuned on the DIMM water block (fitted 22 November).**
-The final set below passed a three-hour memory validation on 15 November, and short memory runs on every CPU step that day. It stays the validated set until the retune on the block has had its long checkpoint and its warm-water hold.
-The retune so far is in [22 to 23 November: on the DIMM water block](#22-to-23-november-on-the-dimm-water-block). It is provisional.
+**Status: 29 November 2026. The retune on the DIMM water block is finished.** The daily set is in [Daily set](#daily-set-validated-28-november), the hot-weather set in [Summer set](#summer-set-ddr5-8000-validated-29-november).
+How we got there, including a provisional set that collapsed, is in [22 to 23 November](#22-to-23-november-on-the-dimm-water-block) and [23 to 29 November](#23-to-29-november-long-checkpoints-and-what-they-overturned).
+The 15 November set further down was the fan-cooled result; it is history now.
 
-Test per step in the sweep: y-cruncher FFTv4 + N63 + VT3, 7 minutes, 30 GB, plus WHEA check. Since 14 November the long checks add TestMem5 and an at-rest test. See [method.md](method.md).
+Test per step in the sweep: y-cruncher FFTv4 + N63 + VT3, 7 minutes, 30 GB, plus WHEA check. Since 14 November the long checks add TestMem5 and an at-rest test. Since 24 November every step runs the at-rest test and TestMem5 together for 25 minutes. See [method.md](method.md).
+
+## Daily set (validated 28 November)
+
+DDR5-8400, Gear 2, on the DIMM water block. CPU unchanged: 57x all P-cores, E-cores 46x, ring 50x, fixed Vcore 1.320 V.
+
+| Setting | XMP | Daily | Note |
+|---|---|---|---|
+| tCL / tRCD / tRP / tRAS | 40 / 52 / 52 / 132 | **36 / 49 / 43 / 59** | tRAS 59 = tRCD + tRTP, its binding floor |
+| tCWL / tRCDW | 40 / 52 | **30 / 30** | |
+| tRTP | 23 | **10** (entered 11) | The BIOS runs the entered value minus 1 |
+| tWR | 48 | **10** | |
+| tRRD_L / tRRD_S / tFAW | 12 / 8 / 32 | **11 / 8 / 32** | |
+| tRFC / tRFC2 / tRFCpb | 922 / 922 / 796 | **660 / 660 / 420** | |
+| tREFI | 32767 | **32767** | See [after the move](#27-to-28-november-after-the-move) |
+| tRDRD_sg / tWRWR_sg | 16 / 16 (trained) | **15 / 12** | |
+| tWRRD_sg / tWRRD_dg | 94 / 62 | **63 / 44** | |
+| tRDWR_sg / tRDWR_dg | 22 / 22 | **19 / 19** | |
+| tRDRD_dg / tWRWR_dg | Auto | Auto | 8 and 9 failed |
+| DIMM VDD / VDDQ | 1.45 / 1.45 V | **1.55 / 1.50 V** | |
+| TX (VDD_IMC) / VDD2 (VDD_CPU) / VCCSA | 1.45 / 1.45 / 1.25 V | **1.35 / 1.45 / 1.25 V** | VDD2 pinned, not Auto |
+
+Validation (Measured, 28 November, normal fan curve, the GPU heating the loop at the GPU settings used every day):
+
+| Phase | Result | Hotter stick peak | Water peak |
+|---|---|---|---|
+| At-rest test 24 GiB and TestMem5 together, 60 minutes | 30 checks, 0 flips; TestMem5 clean | 40.75 C | 36.5 C |
+| y-cruncher VT3 / FFTv4 / N63, 60 minutes | 30 sections passed, WHEA 0 | 45.2 C | 36.4 C at start |
+| At-rest test and TestMem5 again, 30 minutes | 15 checks, 0 flips; TestMem5 clean | 40.5 C | 36.4 C |
+
+The same set had passed the same checkpoint that morning with the graphics memory at stock. With a +3000 MHz graphics memory offset it failed twice (see [the GPU finding](#the-gpu-memory-offset-made-the-system-ram-fail)).
+
+Measured after it, median of 10 latency samples and 3 y-cruncher runs: **71.75 ns** (70.8 to 73.0), **123.8 GB/s** read (119.9 to 126.4), **y-cruncher 2.5b 116.6, 116.7, 116.7 s**, sticks 30.0 / 30.5 C.
+
+## Summer set (DDR5-8000, validated 29 November)
+
+The daily timings and voltages unchanged, at DDR5-8000. The same clock counts are longer in nanoseconds, so this is the daily set loosened by about 5%.
+
+| Phase | Result | Hotter stick peak | Water peak |
+|---|---|---|---|
+| At-rest test and TestMem5 together, 60 minutes, fans at 20%, GPU heat on | 30 checks, 0 flips; TestMem5 clean | **47.25 C** | **43.2 C** |
+| y-cruncher, 60 minutes | 30 sections passed, WHEA 0 (a retest, see below) | 45.2 C | |
+| At-rest test and TestMem5, 30 minutes, hot again | 15 checks, 0 flips; TestMem5 clean | 46.5 C | 42.3 C |
+
+Windows froze 4 minutes into the first y-cruncher run, with no memory error and no WHEA record. The GPU heat had already stopped, but the GPU had logged a driver reset earlier in the run, so the freeze is unattributed. Our rule: an unattributed freeze gets one retest. The retest passed.
+
+Measured: **72.90 ns** (72.6 to 73.4), **121.2 GB/s**, **y-cruncher 2.5b 116.4, 116.5, 116.6 s**.
+So 8000 costs about 1.2 ns and 2% of read bandwidth, and nothing in y-cruncher. At 8400 the same hot test failed every time once the sticks passed about 43 to 44 C, XMP included (see [hot limit](#the-hot-limit-of-8400)).
+
+## What the retune bought
+
+Same suite, same system state (virtualization-based security on, see [below](#system-state-during-these-measurements)). Medians; latency is our own meter.
+
+| Set | Latency | Read | y-cruncher 2.5b |
+|---|---|---|---|
+| 15 Nov set with tCL 38, tREFI 131071, measured 22 Nov | 70.90 ns | 129.2 GB/s | 117.9 to 119.4 s |
+| 1.55 V set with tREFI 65535, 26 Nov (before the move) | 71.15 ns | 127.5 GB/s | 116.5 to 116.6 s |
+| 1.60 V set with tREFI 65535, 26 Nov | 70.35 ns | 126.9 GB/s | 116.5 to 116.7 s |
+| **Daily set, tREFI 32767, 28 Nov** | **71.75 ns** | **123.8 GB/s** | **116.6 to 116.7 s** |
+| Summer set, DDR5-8000, 29 Nov | 72.90 ns | 121.2 GB/s | 116.4 to 116.6 s |
+
+The tighter timings buy about 1.5% in y-cruncher over tCL 38. Latency and bandwidth do not improve on the older set measured with a longer refresh interval; the bandwidth ranges are wide (one summer sample read 93.7 GB/s), so read those two columns as "about the same". 1.60 V bought nothing measurable over 1.55 V.
 
 ## Starting point (XMP Profile 1)
 
@@ -16,7 +77,7 @@ DDR5-8400 (8380 effective), Gear 2, CL40-52-52-132, tRFC/tRFC2 922, tRFCpb 796, 
 tWRRD_dg/sg 62/94 (so tWTR_S/L 16/48), tRDWR_dg/sg 22/22, tRDRD_sg/dg 16/8, tWRWR_sg/dg 16/8, tREFI 32767.
 DIMM VDD/VDDQ 1.45 V, VDD2 (VDD_CPU) 1.45 V, TX (VDD_IMC) 1.45 V, VCCSA 1.25 V.
 
-## Final set
+## The 15 November set (fan-cooled, superseded)
 
 Validated 15 November 04:06 to 06:55 (Measured, DIMM fan on, no GPU heat, CPU load kept cool):
 
@@ -267,11 +328,11 @@ Memory tests with the CPU kept cool (y-cruncher confined to the E-cores and the 
 | tWR 14, 12 | PASS | |
 | tCWL 34 alone | PASS | |
 | tWRWR_sg 15 | PASS | |
-| Final validation | **PASS** | At-rest 45 min, y-cruncher 60 min, TestMem5 60 min. See "Final set" |
+| Final validation | **PASS** | At-rest 45 min, y-cruncher 60 min, TestMem5 60 min. See the 15 November set above |
 
 ## 22 to 23 November: on the DIMM water block
 
-**Provisional.** Every value below passed its own search test with the sticks at 26 to 36 C. The long checkpoint on the final combination (at-rest test 45 minutes, y-cruncher 60 minutes, TestMem5 60 minutes) and a hold with warm water (GPU heat on, about 40 C water) are still owed. A cool pass is a search result, not a validation.
+**This set did not survive.** Every value below passed its own search test with the sticks at 26 to 36 C, most of them on y-cruncher alone. On the morning of 23 November the stack failed, froze Windows three times and damaged the file system. What happened next is in [23 to 29 November](#23-to-29-november-long-checkpoints-and-what-they-overturned). The table is kept as a record of what short y-cruncher tests accept: several of its passes (tCWL 28, tRP 42, tRFC 650) failed later under TestMem5.
 
 ### The block
 
@@ -329,7 +390,7 @@ Risky values (tREFI, tCL) got the full test. Steps that had failed before got a 
 | tWRRD_sg 60 + tRFC 640 | quick, two y-cruncher runs | FAIL (test) | 69.7 | 126.1 | 32.5 / 34.0 | y-cruncher ConvolutionFailedException after 5 sections |
 | tRDWR_dg / _sg 18 / 18 | | NO TRAIN | | | | Boot 195 s, the fallback signature (tRFC 395, tCL 29, TX 1.100 V). Reverted. Floor stays 19 |
 | tWRRD_sg 60 | quick | PASS | 70.1 | 127.3 | 33.2 / 34.5 | So the pair above failed on tRFC 640, by elimination |
-| tRFC / tRFC2 640 | quick, two y-cruncher runs | **pending** | | | | Trained, booted clean; the test result is not in yet |
+| tRFC / tRFC2 640 | quick, two y-cruncher runs | PASS | 70.0 / 69.5 | 127.1 / 114.1 | 33.8 / 34.8 | The last keep before the collapse, see below |
 
 Latency is our own meter, single runs; spread is about 0.5 ns, so the latency column does not rank the steps. DIMM peaks are the hottest reading during the y-cruncher part, cooler / hotter stick.
 
@@ -348,24 +409,159 @@ Measured before it was kept, on the same evening, separate boots, tREFI 131071 i
 
 -0.6 ns with ranges that do not overlap, and about 1.4% off y-cruncher 2.5b. The cost: 50 mV of DIMM VDD over the old cap, 20 mV of VDDQ, and the sticks about 1.5 C warmer under test.
 
-### Where it stands
+### Where it ended
 
-| Setting | 15 Nov | Now (provisional) |
+None of the provisional values above survived as they were except tCL 36 and the voltages. The daily set at the top of this page is what came out of the long checkpoints below.
+
+## 23 to 29 November: long checkpoints, and what they overturned
+
+All Measured. "Warm" means the GPU heating the shared loop to 35 C water or more, or the hotter stick at 40 C or more. A fail below that temperature is still a fail; a pass below it does not count as a warm pass.
+
+### 23 November: the quick keeps collapse
+
+- Pinning VDD2 at the 1.450 V the BIOS showed on Auto failed a quick test (y-cruncher error after 4 sections). The control, VDD2 back on Auto, failed too (after 6 sections), and then Windows froze three times in five minutes.
+- Windows repaired C: at the next boot. `chkdsk /scan` then found 8 corrupt file records and 41 cluster-bitmap entries (clusters of 37 files marked free): logs, caches, temp files. An offline repair, DISM and `sfc` fixed it; `sfc` found and repaired corrupt system files.
+- Reading: the keeps of the previous evening, nearly all on y-cruncher alone, plus tRFC 640, were not stable together. The VDD2 pin was not the cause.
+- **This is the cost of quick tests: real file-system damage, not just a failed run.**
+- Fallback to the base: the 15 November set plus tCL 36 at VDD 1.55 / VDDQ 1.50 V, tREFI 131071 and VDD2 pinned at 1.45 V. Its checkpoint: at-rest test and TestMem5 together for 60 minutes clean, y-cruncher clean for 49 minutes until a power cut ended it. The warm phase never got warm (the GPU heat did not start, a tooling fault), so the base counted as validated cool only.
+
+### 23 to 24 November: the 1.55 V push, with TestMem5 in every step
+
+Each step: TestMem5 30 minutes, then y-cruncher 7 minutes. Sticks 32 to 36 C.
+
+| Step | Outcome | Notes |
 |---|---|---|
-| tCL / tCWL | 38 / 34 | 36 / 28 |
-| tRCD | 49 | 49 |
-| tRP | 46 | 42 |
-| tRAS | 64 | 44 entered (not binding) |
-| tWR | 12 | 10 |
-| tRFC / tRFC2 | 660 | 650 (640 pending) |
-| tRFCpb | 420 | 420 |
-| tREFI | 32767 | 131071 |
-| tWRRD_dg / tWRRD_sg | 46 / 64 | 46 / 60 |
-| tRDWR_dg / tRDWR_sg | 19 / 19 | 19 / 19 |
-| DIMM VDD / VDDQ | 1.50 / 1.48 V | 1.55 / 1.50 V |
+| tRP 42 + tRAS 61 | PASS | |
+| tCWL 28 + tWR 10 | FAIL | TestMem5 at 14:40. tWR 10 alone and tCWL 30 alone passed, so tCWL 28 failed (it had passed y-cruncher the day before) |
+| tWRRD_sg 60 | PASS | |
+| tRCDW 28 + tRTP 11 | FAIL | TestMem5 at 5:40. tRTP 11 alone and tRCDW 30 alone passed |
+| tRRD_S 6 / tFAW 24, then 4 / 16 | PASS | A/B against 8 / 32: 69.85 against 69.70 ns, 126.8 against 126.7 GB/s, y-cruncher the same. No gain, so later back to 8 / 32 |
+| tRCD 48 | FAIL | TestMem5 error 4 s in |
+| tRRD_L 10 | FAIL | 8 s in |
+| tWRWR_sg 14, then 12 | PASS | 10: no boot |
+| tWRRD_sg 58 | NO TRAIN | Fallback timings |
+| tRDRD_sg 14 | NO POST | The sixth time. 15 is final |
+| tWRRD_dg 44 | PASS | Did not train on 13 November. 42: no boot |
+| VDDQ 1.55 + tRP 41 | FAIL | TestMem5 at 4:12 |
+| SA 1.20 V | FAIL | TestMem5 clean 30 minutes, y-cruncher error after 5 sections |
+| TX 1.30 V | PASS | Later back to 1.35 V (no gain) |
+| tCL 34 | FREEZE | Windows hung within minutes; with VDDQ 1.55 and SA 1.30 added: NO TRAIN |
+| tRDRD_dg / tWRWR_dg 8 (were Auto) | PASS | |
+| tRTP 10 (entered 11), tRAS 59; tRTP 9 / tRAS 58; tRTP 8 / tRAS 57 | PASS | tRTP 7 / tRAS 56: NO TRAIN |
+| tRFC 650 | FAIL | TestMem5 at 0:39 |
 
-All other settings as in the final set table. Quick search runs on the current set read 69.7 to 70.1 ns.
-If the long checkpoint fails, the fallback is the set from before the quick steps (tCL 36 at 1.55 V, tREFI 131071, everything else as on 15 November), not a hunt through the fields.
+Then the checkpoint on the combination: TestMem5 "Error in test 4" at 12:01, and again at 8:42 with TX and tRRD_S / tFAW given back.
+The step test had run TestMem5 alone over 73% of memory. The checkpoint runs it beside the at-rest test, on a smaller share that it cycles through about three times faster, and that load had never been applied to a single step.
+From here every step ran the at-rest test and TestMem5 together for 25 minutes.
+
+### 24 November: a warm rebuild, and freezes that were not the timings
+
+- The checkpoint errors came right after the owner woke the screens. On wake our tray app switched the RAM lighting over the SMBus, while our DIMM temperature logger read the same bus. With the lighting sync off and the RAM lighting module removed, the full set still failed (10:31). So it was margin, not only the bus.
+- Control: the base, under warm load with the owner using the PC: PASS (hotter stick 42.0 C, water 37.8 C). The gains went back on in groups: write latency (tCWL 30, tWR 10, tRCDW 30) PASS; of the write turnarounds tWRWR_sg 12 and tWRRD_dg 44 passed, tWRRD_sg 60 froze Windows (voided later with the other freezes, below) and 61 failed TestMem5, a real error, so 62.
+- Then the row and read group froze Windows again and again, and so did most of its single values. The owner had switched on the tray app's GPU heat-soak mode for these tests. It metered GPU power by switching the load on and off, and the GPU driver logged resets (nvlddmkm 153) all afternoon, one right before a freeze. **Every freeze verdict of that evening was voided.**
+- Retests with a plain full-power GPU load: tRTP 8 / tRAS 57 froze again; tRP 42 failed TestMem5 at 3:46; tRDRD_dg / tWRWR_dg 8 at 0:33 and 9 at 2:46. tRP stays 43, the dg pair on Auto.
+
+### 25 to 26 November: SMBus polling, then the refresh interval again
+
+- The overnight checkpoint of the rebuilt set froze Windows after 32 minutes, with no memory error (the GPU was not excluded). The rerun, with the GPU on a milder profile, failed TestMem5 test 9 at 16:31. One step back (tWRRD_sg 63, tRTP 10 / tRAS 59), and that failed in 4:42 with the sticks at 28 C. Since the last pass the evening before, every run had failed within minutes.
+- One thing was new since the evening before: the tray app read the DIMM temperatures over the SMBus. It paused during tests, but raced at their start, and our own logger used the same bus. With its SMBus driver module disabled, the same set passed the at-rest test with TestMem5 for 60 minutes twice and y-cruncher for 60 minutes. One change and then passes; not proven as the cause. SMBus polling has stayed off since, for testing and daily use.
+- Warm: tWRRD_sg 62 failed again (hotter stick 41.75 C), so 63. tRTP 9 / tRAS 58 froze once (unattributed), passed a cool retest, then failed TestMem5 at 9:36 in a warm checkpoint with the graphics memory at stock, so 10 / 59.
+- tRTP 10 / tRAS 59 then failed the warm checkpoint at 12:11 (41.25 C, water 37.0 C) after passing it twice at 38 C without GPU heat. **tREFI 131071 to 65535 fixed it**: the full warm checkpoint passed, 152 minutes (at-rest test and TestMem5 60 minutes at up to 41.5 C on 37.4 C water, y-cruncher 60 minutes, warm 30 minutes). Measured 71.15 ns, 127.5 GB/s, y-cruncher 2.5b 116.5 to 116.6 s.
+
+### 26 November: 1.60 V
+
+Each step 25 minutes of the at-rest test with TestMem5, warm.
+
+| Step at VDD 1.60 V | Outcome |
+|---|---|
+| VDD 1.60, then tREFI 131071 | PASS |
+| tCL 34 | FREEZE right after boot, twice (one bugcheck 0x50); the BIOS fell back to 36 by itself |
+| tRTP 9 / tRAS 58, tRP 42, tRDRD_dg / tWRWR_dg 9, tRFC 650 | PASS |
+| tWRRD_sg 62 | FAIL, 7:47 |
+| tRCD 48, tRRD_L 10 | FAIL within 12 s |
+| tCWL 28, tWR 8 | FAIL within 2 minutes |
+
+The combination failed its warm checkpoint at 12:35, and again at 14:12 with tREFI 65535. Without tRP 42 and the dg pair it passed 60 minutes of the at-rest test with TestMem5 and 60 minutes of y-cruncher; the last phase did not get warm (34.2 C water).
+Measured 70.35 ns, 126.9 GB/s, y-cruncher 116.5 to 116.7 s: no measurable gain over 1.55 V. **The 1.55 V set was kept.** tCL 34, tRCD 48 and tRRD_L 10 fail at 1.60 V too.
+
+### 27 to 28 November: after the move
+
+The PC was moved to a new house on 27 November (a power cut during the move ended one test). Nothing was knowingly changed inside it.
+
+#### The hot limit of 8400
+
+Hot test: case fans at 20%, the GPU heating the loop, aiming for about 43 C water. The GPU ran its +3000 MHz graphics memory offset in all of these, and the tuned set had tREFI 65535; both later turned out to cost margin (see below).
+
+| Set | TestMem5 error at | Hotter stick | Water |
+|---|---|---|---|
+| 1.55 V set, tREFI 65535 | 8:29 | 41.5 C | 38.3 C |
+| Same, VDD 1.60 V | 5:58 | 43.0 C | 38.4 C |
+| Same at 1.55 V, the kit vendor's lighting service (it polls the DIMMs over the SMBus) stopped | 11:52 | 44.75 C | 40.2 C |
+| tWRRD_sg 64, tRTP 11 / tRAS 60 | 11:17 | 45.0 C | 40.6 C |
+| **XMP, every RAM setting on Auto** | 13:27 | 44.75 C | 40.9 C |
+| SA 1.30 V | 2:08 | 32.75 C | 28.9 C (did not get hot) |
+| TX 1.40 V | 9:07 | 44.25 C | 39.6 C |
+| VDDQ 1.55 V | 8:06 | 44.25 C | 39.8 C |
+
+- Every hot run failed once the sticks passed about 43 to 44 C, whatever the timings, and XMP (tREFI 32767) failed the same way.
+- More voltage did not help: VDD 1.60 V failed sooner, TX 1.40 V and VDDQ 1.55 V changed nothing, and SA 1.30 V failed in two minutes before the sticks were warm (SA 1.20 V had failed too: SA has a window here).
+- Lower voltage was the research lead for heat. VDD 1.50 / VDDQ 1.45 V on the daily timings failed in 42 seconds with the sticks at 30 C: these timings need the voltage.
+- 8400 was not re-run hot after the two fixes below. DDR5-8000 with the same timings passed at up to 47.25 C (see [Summer set](#summer-set-ddr5-8000-validated-29-november)).
+
+#### The set lost margin, and tREFI 32767 gave it back
+
+| Test, normal fans | Result |
+|---|---|
+| 1.55 V set (tREFI 65535), GPU heat, graphics memory +3000 | FAIL at 4:56, hotter stick only 36.25 C. It had passed 2.5 hours at 41.5 C on 26 November |
+| XMP, same test | Memory clean for 60 minutes |
+| Rebuild from XMP in four groups (voltages, primaries, secondaries, tertiaries), 25 minutes each, no GPU heat | All passed; the last step was the full set, clean at 31.5 C |
+| Full set, 60 minutes, no GPU heat | Clean (31.5 C) |
+| Full set, GPU heat, graphics memory +3000 | FAIL at 6:26 (38.5 C) |
+| Full set, GPU heat, graphics memory at stock (the first 3 minutes still at +3000) | FAIL at 30:39 (39.75 C) |
+| **Full set with tREFI 32767**, GPU heat, graphics memory at stock | **PASS**, full 152-minute checkpoint (40.75 C, water 36.6 C) |
+
+What changed in the move is not known; reseating and block contact are suspects that were not checked. The daily set has run tREFI 32767 since.
+
+### The GPU memory offset made the system RAM fail
+
+Same checkpoint (normal fans, the RTX 5090 at full load with the same +400 MHz core curve in every run); only the graphics memory offset changed:
+
+| RAM set | Graphics memory | Result | Hotter stick | Water |
+|---|---|---|---|---|
+| tREFI 65535 | +3000 MHz | FAIL at 6:26 | 38.5 C | 34.3 C |
+| tREFI 65535 | stock | FAIL at 30:39 | 39.75 C | 35.6 C |
+| Daily (tREFI 32767) | stock | PASS, 152 minutes | 40.75 C | 36.6 C |
+| Daily | +3000 MHz | FAIL at 24:40 | 40.5 C | 36.5 C |
+| Daily | +2000 MHz | PASS, 152 minutes | 40.75 C | 36.5 C |
+| Daily | +3000 MHz, repeat | FAIL at 17:03 | 40.5 C | 36.6 C |
+
+Three of three runs at +3000 failed TestMem5 on the system RAM, while stock and +2000 passed the full checkpoint on the same set. The temperatures matched within half a degree, so it is not heat.
+The mechanism is not proven. Power delivery or electrical noise from the graphics card are the suspects (Estimate). The lesson does not depend on it: **validate the RAM with the GPU loaded at the GPU settings you will actually use.** The GPU side is in blackwell-field-notes (see the [Suite](../README.md#suite)).
+
+### 28 to 29 November: a winter set that did not hold
+
+Cold sticks should allow more. Each value on top of the daily set, 25 minutes of the at-rest test with TestMem5, no GPU heat:
+
+| Step | Outcome | Hotter stick |
+|---|---|---|
+| tRP 42 | PASS | 33.75 C |
+| tRTP 8 (entered 9) / tRAS 57 | PASS | 34.25 C |
+| tWRRD_sg 60 | PASS | 33.75 C |
+| tRDRD_dg / tWRWR_dg 8 | FAIL at 25:08 | 33.25 C |
+| tRRD_S 4 / tFAW 16 | PASS | 33.0 C |
+
+The one-hour checkpoints on the combination:
+
+| Winter combination | Result | Hotter stick |
+|---|---|---|
+| All four passes | FAIL at 35:56 | 32.75 C |
+| tRRD_S / tFAW back to 8 / 32 | FAIL at 14:40 | 32.75 C |
+| And tWRRD_sg 62 | PASS: 60 minutes clean, y-cruncher 60 minutes clean | 33.75 C |
+| Same, case fans at 20% | FAIL at 29:59 | 35.75 C |
+| And tRTP / tRAS back to 10 / 59 (only tRP 42 and tWRRD_sg 62 left) | FAIL at 49:34 | 36.5 C |
+
+Every step had passed its 25 minutes, and every combination but one failed within an hour, with the sticks at only 32 to 36 C. The winter set was dropped: winter uses the daily set.
+**A 25-minute step pass overstates margin. Validate the combination for an hour before you keep it.**
 
 ## DIMM temperature
 
@@ -379,9 +575,12 @@ If the long checkpoint fails, the fallback is the set from before the quick step
 
 | DIMM water block, idle, water 25.5 C | 26.00 / 26.25 C |
 | DIMM water block, DIMM 1.50 to 1.55 V, TestMem5 and y-cruncher | 32 to 36 C, about 4 C over the water |
+| DIMM water block, checkpoint with GPU heat, normal fans (water 36 to 37 C), at-rest test and TestMem5 | 39 to 40 / 40.5 to 41.5 C |
+| Same, y-cruncher phase | 43.8 / 45.2 C |
+| DIMM water block, case fans at 20% and GPU heat (water 40 to 43 C), at-rest test and TestMem5 | up to 45.75 / 47.25 C |
 
 The fan is worth 11 to 12 C on the cooler stick and 8 to 9 C on the hotter one. The two sticks run 6 to 9 C apart. On the block they run about 1 to 1.5 C apart under load.
-TestMem5 heats the sticks about 3 C more than y-cruncher. Raising DIMM VDD/VDDQ from 1.45 to 1.50/1.48 V cost about 1 to 1.5 C.
+With the fan, TestMem5 heated the sticks about 3 C more than y-cruncher; in the checkpoints on the block, the y-cruncher phase read hotter (45.2 against 40.75 C). Raising DIMM VDD/VDDQ from 1.45 to 1.50/1.48 V cost about 1 to 1.5 C.
 
 Public guidance puts the comfort zone for 24 Gb M-die under about 45 to 50 C, and says tREFI 65535 errors from about 47 C.
 Ours passed tREFI 65535 in every short run at up to 59 C, and failed TestMem5 at about 60 C. In the end the public guidance was closer to the truth than our short runs.
@@ -396,14 +595,16 @@ Ours passed tREFI 65535 in every short run at up to 59 C, and failed TestMem5 at
 | tRCD/tRP 48 CRASH, tRRD_L 10 CRASH | maybe heat, maybe the two-clock jump | Both crash-looped again on the single-step retry. tRP 48 alone passes, so tRCD is the weak one |
 | tWTR 36/12 NOT APPLIED | "the BIOS will not go below 42/18" | Wrong. tWTR follows tWRRD and tCWL |
 | Slow boots of 323 to 353 s | slow memory training when hot | Windows shutdown hangs (bugcheck 0x9F) in the graphics driver. See [quirks.md](quirks.md) |
-| tREFI 65535 and 131071 FAIL / CRASH (14 Nov) | refresh limits | Heat. Both passed full tests on the water block with the sticks at about 35 C (provisional) |
+| tREFI 65535 and 131071 FAIL / CRASH (14 Nov) | refresh limits | Heat-bound, as thought. Both passed short tests on the block at 35 C; 131071 then failed warm checkpoints at about 41 C, 65535 passed one and lost it after the move. Daily is back at 32767 |
 | tCL 36 UNSTABLE BOOT at 1.50 V | needs cooling and voltage | It passed the full test at 1.55 V. The 13 Nov failure came at boot, before any heat soak, so voltage is the likelier factor (Estimate) |
-| tWRRD_sg 62 FAIL (13 Nov, cool sticks) | the floor | Passed at the new voltages; 60 passed too |
-| tRFC 650 FAIL (14 Nov, 52 / 58 C) | the floor | Passed two runs on the block |
+| tWRRD_sg 62 FAIL (13 Nov, cool sticks) | the floor | Passed quick tests at the new voltages, then failed TestMem5 warm as a single step at 1.55 V and at 1.60 V. Daily 63 |
+| tRFC 650 FAIL (14 Nov, 52 / 58 C) | the floor | Passed two y-cruncher runs on the block, failed TestMem5 in 39 s at 1.55 V, passed a step at 1.60 V. Daily 660 |
+| tWRRD_dg 44 NO TRAIN (13 Nov) | the floor | Trains at DIMM 1.55 V and holds in the daily set. 42 does not boot |
 
 ## Still to come
 
-- On the water block: the result of tRFC 640; then the long checkpoint on the final combination and the warm-water hold; then the combined CPU and RAM sign-off.
-- Asked for by the owner and not yet run: the same tune maxed at DIMM VDD 1.60 V, and DDR5-8600 at up to 1.60 V.
+- 8400 hot again, with the two later fixes in place (tREFI 32767, graphics memory at +2000), to see whether the 43 to 44 C limit was partly the GPU offset.
+- DDR5-8600 was asked for and never run. 8000 against 8400 cost nothing in y-cruncher, so we do not expect much from it (Estimate).
 - Positive controls for the at-rest test (run it on a tREFI known to fail, to see whether it catches the fault) were planned and not yet run.
 - A true cold start (power off for minutes) has not been tested.
+- BIOS "SPD Write Disable" is recommended by the research (it stops writes to the DIMM's SPD hub over the SMBus); not yet set or tested here.
